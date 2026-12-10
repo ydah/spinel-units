@@ -18,8 +18,9 @@ fork of spinel: `units-runtime` of
 | Milestone | What | Status |
 |---|---|---|
 | M0 | Stubs from an interface; the inference time of the app on stubs | done: `tools/stub.rb`, `bench/unit-m0.md` |
+| U8 (prototype) | Fingerprint of an interface | `tools/fingerprint.rb`; no manifest yet |
 | U1-U4 | Units in one process: one Symbol table, prefixed names, class ids per unit, hooks by class id | done on `units-runtime` |
-| U5- | Interfaces from units, external classes, checks, manifest and fingerprint, `spinel link` | not started |
+| U5-U14 | Interfaces from units, external classes, checks, manifest, `spinel link` | not started |
 
 ## Use
 
