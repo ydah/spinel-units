@@ -1,0 +1,157 @@
+# frozen_string_literal: true
+
+# stub.rb -- Ruby stubs and drivers from an interface RBS (milestone M0).
+#
+#   ruby tools/stub.rb stub   SIG.rbs > stub.rb     classes with no bodies
+#   ruby tools/stub.rb driver SIG.rbs > driver.rb   one call of each method
+#
+# A stub method has its type pinned with inline RBS and answers one value
+# of its return type: 0 for Integer, [0] for Array[Integer]. An empty Array
+# or Hash has no element type, so a stub never answers one. A method with
+# a block yields one value of each block parameter.
+require "rbs"
+
+module SpinelUnits
+  class Stub
+    def initialize(src)
+      _, _, @decls = RBS::Parser.parse_signature(src)
+      @classes = {}
+      @decls.each { |d| @classes[d.name.to_s] = d }
+    end
+
+    def stub
+      @decls.map { |d| stub_decl(d) }.join("\n")
+    end
+
+    # One call of each public method, so that the program reaches them with
+    # the types of the interface.
+    def driver
+      out = +""
+      @decls.each do |d|
+        next unless d.is_a?(RBS::AST::Declarations::Class)
+        name = d.name.to_s
+        init = method(d, "initialize")
+        var = "o_#{name.downcase.gsub("::", "_")}"
+        out << "#{var} = #{name}.new(#{args(init)})\n"
+        members(d).each do |m|
+          next if m.name == :initialize
+          recv = m.kind == :singleton ? name : var
+          out << call(recv, m) << "\n"
+        end
+      end
+      out
+    end
+
+    private
+
+    def members(d)
+      d.members.select { |m| m.is_a?(RBS::AST::Members::MethodDefinition) || m.is_a?(RBS::AST::Members::AttrReader) }
+    end
+
+    def method(d, name)
+      d.members.find { |m| m.is_a?(RBS::AST::Members::MethodDefinition) && m.name.to_s == name }
+    end
+
+    def stub_decl(d)
+      kw = d.is_a?(RBS::AST::Declarations::Module) ? "module" : "class"
+      sup = d.respond_to?(:super_class) && d.super_class ? " < #{d.super_class.name}" : ""
+      out = +"#{kw} #{d.name}#{sup}\n"
+      d.members.each do |m|
+        case m
+        when RBS::AST::Members::Include
+          out << "  include #{m.name}\n"
+        when RBS::AST::Members::AttrReader
+          out << "  #: () -> #{m.type}\n  def #{m.name} = #{value(m.type, d)}\n"
+        when RBS::AST::Members::MethodDefinition
+          out << stub_method(m, d)
+        end
+      end
+      out << "end\n"
+    end
+
+    def stub_method(m, d)
+      ft = m.overloads.first.method_type
+      fn = ft.type
+      names = params(fn).each_with_index.map { |(_, p), i| p.name || "a#{i}" }
+      sig = "  #: #{ft}\n"
+      head = m.kind == :singleton ? "self.#{m.name}" : m.name.to_s
+      plist = names.empty? ? "" : "(#{names.join(", ")})"
+      body = []
+      d = nil if m.kind == :singleton # self of a class method is the class
+      if m.name == :initialize
+        body << "nil"
+      else
+        if ft.block
+          vals = block_params(ft.block).map { |t| value(t, d) }
+          body << "yield #{vals.join(", ")}"
+        end
+        body << value(fn.return_type, d)
+      end
+      "#{sig}  def #{head}#{plist}\n    #{body.join("\n    ")}\n  end\n"
+    end
+
+    def params(fn)
+      fn.required_positionals.map { |p| [:req, p] } + fn.optional_positionals.map { |p| [:opt, p] }
+    end
+
+    def block_params(b)
+      b.type.required_positionals.map(&:type)
+    end
+
+    def args(init)
+      return "" unless init
+      params(init.overloads.first.method_type.type).map { |_, p| value(p.type, nil) }.join(", ")
+    end
+
+    def call(recv, m)
+      ft = m.is_a?(RBS::AST::Members::AttrReader) ? nil : m.overloads.first.method_type
+      a = ft ? params(ft.type).map { |_, p| value(p.type, nil) }.join(", ") : ""
+      blk = ft&.block ? " { |*xs| xs }" : ""
+      name = m.name.to_s
+      if name.end_with?("=")
+        "#{recv}.#{name.chomp("=")} = #{a}"
+      else
+        "#{recv}.#{name}#{a.empty? ? "" : "(#{a})"}#{blk}"
+      end
+    end
+
+    # One value of type t. self in a stub of class d.
+    def value(t, d)
+      case t
+      when RBS::Types::Bases::Bool then "true"
+      when RBS::Types::Bases::Void, RBS::Types::Bases::Nil, RBS::Types::Bases::Any then "nil"
+      when RBS::Types::Bases::Self, RBS::Types::Bases::Instance then "self"
+      when RBS::Types::Optional then value(t.type, d)
+      when RBS::Types::Union then value(t.types.first, d)
+      when RBS::Types::ClassInstance
+        n = t.name.to_s.delete_prefix("::")
+        case n
+        when "Integer" then "0"
+        when "Float" then "0.0"
+        when "String" then "+\"\""
+        when "Symbol" then ":a"
+        when "Array" then "[#{value(t.args[0], d)}]"
+        when "Hash" then "{ #{value(t.args[0], d)} => #{value(t.args[1], d)} }"
+        when "Class" then "Object"
+        else
+          return "self" if d && d.name.to_s == n
+          k = @classes[n]
+          raise "stub.rb: no class #{n} in the interface" unless k
+          "#{n}.new(#{args(method(k, "initialize"))})"
+        end
+      else
+        raise "stub.rb: no value for #{t}"
+      end
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  mode, path = ARGV
+  s = SpinelUnits::Stub.new(File.read(path))
+  case mode
+  when "stub" then print s.stub
+  when "driver" then print s.driver
+  else abort "usage: stub.rb stub|driver SIG.rbs"
+  end
+end

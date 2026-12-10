@@ -1,0 +1,16 @@
+class Item
+  def initialize: (String, Integer) -> void
+  def name: () -> String
+  def price: () -> Integer
+end
+
+class Cart
+  def initialize: () -> void
+  def add: (Item) -> Cart
+  def items: () -> Array[Item]
+  def total: () -> Integer
+  def each_item: () { (Item) -> void } -> nil
+  def tags: () -> Hash[Symbol, String]
+  def empty?: () -> bool
+  def self.make: (Integer) -> Cart
+end

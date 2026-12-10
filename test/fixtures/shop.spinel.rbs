@@ -1,0 +1,17 @@
+class Item
+  def initialize: (String, Integer) -> nil
+  def name: () -> String
+  def price: () -> Integer
+end
+
+class Cart
+  def initialize: () -> nil
+  def add: (Item) -> Cart
+  def items: () -> untyped
+  def total: () -> Integer
+  def each_item: () -> nil
+  def tags: () -> Hash[Symbol, untyped] # spinel: widened to untyped (slow path)
+  def empty?: () -> bool
+  def self.make: (Integer) -> Cart
+end
+
