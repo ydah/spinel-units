@@ -8,7 +8,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 [ydah/spinel](https://github.com/ydah/spinel), on top of the pin
 `c37cf0644b0f`. Commands use `F=<fork worktree>/bin/spinel` and
 `P=<a build of the pin>/spinel`. Every reproducer below was run again on
-2026-12-11 (fork `units-iface` at 6216596e6e).
+2026-12-11 (fork `units-iface` at 9c56e06cfa).
 
 ## Open
 
@@ -182,6 +182,24 @@ the entry fixed. Add an entry whenever a new workaround goes in.
   scope.
 - Status: open.
 
+### W12. A package's native objects are known only to the driver
+
+- Seen: c37cf0644b0f.
+- Symptom: `spinel -c` writes the C of a program, but the objects of a
+  package it uses (for example the C of `Dir.mktmpdir`'s package) are
+  added only when spinel itself links. A unit's C names them as `extern`,
+  and nothing says which objects to link.
+- Reproducer: `cd test && $F gc_one_cpu_sweeps_inline.rb -c --unit u
+  --unit-base 100 -o u.c`, compile it, and link it with a root kernel and
+  `lib/libspinel_rt.a`: `sp_Dir_mktmpdir_pps` and `sp_Dir_systmpdir` are
+  undefined.
+- Workaround: `tools/units_corpus.sh` of the fork skips such a program;
+  `spinel link` cannot link a unit that uses a package.
+- Spinel fix: write the package objects a program needs into the output
+  (a manifest line, or a `--print-link-objects` flag) so another linker
+  can add them.
+- Status: open.
+
 ## Fixed on fork branches
 
 These are changes to Spinel itself on the fork, not workarounds.
@@ -202,3 +220,5 @@ These are changes to Spinel itself on the fork, not workarounds.
 - `k.new` on another unit's class (`sp_unit_new_hook`), ARGV for a program
   of units (`sp_unit_args`), a subclass of another unit's frozen class
   (`sp_unit_rec.superclass`).
+- A top-level `return` in a unit's init (`void NAME_init`) wrote a value
+  (`g_c_ret_void` in `src/codegen.c`).
