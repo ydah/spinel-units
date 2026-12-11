@@ -9,8 +9,8 @@ units: each unit is compiled on its own against the interfaces (RBS) of the
 others, and the units share one runtime in the process.
 
 The runtime side (units in one process, `spinel --unit`) is a branch of a
-fork of spinel: `units-runtime` of
-[ydah/spinel](https://github.com/ydah/spinel/tree/units-runtime). Its
+fork of spinel: `units-runtime` and, on top of it, `units-iface` of
+[ydah/spinel](https://github.com/ydah/spinel/tree/units-iface). Its
 `docs/units.md` is the user guide.
 
 ## Status
@@ -20,7 +20,7 @@ fork of spinel: `units-runtime` of
 | M0 | Stubs from an interface; the inference time of the app on stubs | done: `tools/stub.rb`, `bench/unit-m0.md` |
 | U8 (prototype) | Fingerprint of an interface | `tools/fingerprint.rb`; no manifest yet |
 | U1-U4 | Units in one process: one Symbol table, prefixed names, class ids per unit, hooks by class id | done on `units-runtime` |
-| U5-U14 | Interfaces, imported classes, checks, manifest, `spinel link`, `Spinel::Unit.load`, frozen classes | in progress on `units-iface` |
+| U5-U14 | Interfaces, imported classes, typed calls, checks, manifest, `spinel link`, `Spinel::Unit.load`, frozen classes, docs | done on `units-iface` (stacked on `units-runtime`) |
 
 ## Use
 
