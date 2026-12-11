@@ -20,7 +20,7 @@ fork of spinel: `units-runtime` of
 | M0 | Stubs from an interface; the inference time of the app on stubs | done: `tools/stub.rb`, `bench/unit-m0.md` |
 | U8 (prototype) | Fingerprint of an interface | `tools/fingerprint.rb`; no manifest yet |
 | U1-U4 | Units in one process: one Symbol table, prefixed names, class ids per unit, hooks by class id | done on `units-runtime` |
-| U5-U14 | Interfaces from units, external classes, checks, manifest, `spinel link` | not started |
+| U5-U14 | Interfaces, imported classes, checks, manifest, `spinel link`, `Spinel::Unit.load`, frozen classes | in progress on `units-iface` |
 
 ## Use
 
@@ -39,6 +39,8 @@ ruby tools/stub.rb driver sig.rbs > driver.rb
 `SPINEL_COMMIT` pins the spinel that the tests use. See
 [docs/development.md](docs/development.md) for moving it and for what to
 do when spinel breaks a check, and [CONTRIBUTING.md](CONTRIBUTING.md).
+[docs/spinel-workarounds.md](docs/spinel-workarounds.md) lists where this
+work goes around a problem that spinel should fix.
 
 ## License
 

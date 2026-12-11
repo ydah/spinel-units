@@ -30,6 +30,9 @@ every week. The weekly job may fail: it tells that the next
 
 ## When a change of spinel breaks a check
 
+A workaround of this work may be the cause, or may become removable: see
+[spinel-workarounds.md](spinel-workarounds.md), and update it.
+
 | What fails | Likely cause | What to do |
 |---|---|---|
 | `make spinel` | the build of spinel changed (a new `make deps` step, a renamed target) | follow the README of spinel and change the target `spinel` of the Makefile |
