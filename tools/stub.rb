@@ -15,8 +15,7 @@ module SpinelUnits
   class Stub
     def initialize(src)
       _, _, @decls = RBS::Parser.parse_signature(src)
-      @classes = {}
-      @decls.each { |d| @classes[d.name.to_s] = d }
+      @classes = @decls.group_by { |d| d.name.to_s }
     end
 
     def stub
@@ -30,7 +29,7 @@ module SpinelUnits
       @decls.each do |d|
         next unless d.is_a?(RBS::AST::Declarations::Class)
         name = d.name.to_s
-        init = method(d, "initialize")
+        init = initializer(name)
         var = "o_#{name.downcase.gsub("::", "_")}"
         out << "#{var} = #{name}.new(#{args(init)})\n"
         members(d).each do |m|
@@ -50,6 +49,18 @@ module SpinelUnits
 
     def method(d, name)
       d.members.find { |m| m.is_a?(RBS::AST::Members::MethodDefinition) && m.name.to_s == name }
+    end
+
+    # The initialize of class n: of any declaration of n, else of its
+    # superclass.
+    def initializer(n)
+      decls = @classes.fetch(n, [])
+      decls.each do |d|
+        m = method(d, "initialize")
+        return m if m
+      end
+      sup = decls.find { |d| d.respond_to?(:super_class) && d.super_class }&.super_class
+      sup && initializer(sup.name.to_s.delete_prefix("::"))
     end
 
     def stub_decl(d)
@@ -72,12 +83,12 @@ module SpinelUnits
     def stub_method(m, d)
       ft = m.overloads.first.method_type
       fn = ft.type
-      names = params(fn).each_with_index.map { |(_, p), i| p.name || "a#{i}" }
       sig = "  #: #{ft}\n"
       head = m.kind == :singleton ? "self.#{m.name}" : m.name.to_s
+      d = nil if m.kind == :singleton # self of a class method is the class
+      names = params(fn, d)
       plist = names.empty? ? "" : "(#{names.join(", ")})"
       body = []
-      d = nil if m.kind == :singleton # self of a class method is the class
       if m.name == :initialize
         body << "nil"
       else
@@ -90,8 +101,25 @@ module SpinelUnits
       "#{sig}  def #{head}#{plist}\n    #{body.join("\n    ")}\n  end\n"
     end
 
-    def params(fn)
-      fn.required_positionals.map { |p| [:req, p] } + fn.optional_positionals.map { |p| [:opt, p] }
+    # The parameters of a stub of fn. An optional one defaults to a value of
+    # its type. self in a stub of class d.
+    def params(fn, d)
+      i = -1
+      pos = -> { "a#{i += 1}" }
+      fn.required_positionals.map { pos.() } +
+        fn.optional_positionals.map { |p| "#{pos.()} = #{value(p.type, d)}" } +
+        (fn.rest_positionals ? ["*#{pos.()}"] : []) +
+        fn.trailing_positionals.map { pos.() } +
+        fn.required_keywords.keys.map { |k| "#{k}:" } +
+        fn.optional_keywords.map { |k, p| "#{k}: #{value(p.type, d)}" } +
+        (fn.rest_keywords ? ["**#{pos.()}"] : [])
+    end
+
+    # The arguments of a call of fn: a value of each parameter, one of a rest.
+    def arguments(fn)
+      pos = fn.required_positionals + fn.optional_positionals + [fn.rest_positionals].compact + fn.trailing_positionals
+      kw = fn.required_keywords.merge(fn.optional_keywords)
+      (pos.map { |p| value(p.type, nil) } + kw.map { |k, p| "#{k}: #{value(p.type, nil)}" }).join(", ")
     end
 
     def block_params(b)
@@ -100,12 +128,12 @@ module SpinelUnits
 
     def args(init)
       return "" unless init
-      params(init.overloads.first.method_type.type).map { |_, p| value(p.type, nil) }.join(", ")
+      arguments(init.overloads.first.method_type.type)
     end
 
     def call(recv, m)
       ft = m.is_a?(RBS::AST::Members::AttrReader) ? nil : m.overloads.first.method_type
-      a = ft ? params(ft.type).map { |_, p| value(p.type, nil) }.join(", ") : ""
+      a = ft ? arguments(ft.type) : ""
       blk = ft&.block ? " { |*xs| xs }" : ""
       name = m.name.to_s
       if name.end_with?("=")
@@ -135,9 +163,8 @@ module SpinelUnits
         when "Class" then "Object"
         else
           return "self" if d && d.name.to_s == n
-          k = @classes[n]
-          raise "stub.rb: no class #{n} in the interface" unless k
-          "#{n}.new(#{args(method(k, "initialize"))})"
+          raise "stub.rb: no class #{n} in the interface" unless @classes.key?(n)
+          "#{n}.new(#{args(initializer(n))})"
         end
       else
         raise "stub.rb: no value for #{t}"
