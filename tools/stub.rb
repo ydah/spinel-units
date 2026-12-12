@@ -15,8 +15,7 @@ module SpinelUnits
   class Stub
     def initialize(src)
       _, _, @decls = RBS::Parser.parse_signature(src)
-      @classes = {}
-      @decls.each { |d| @classes[d.name.to_s] = d }
+      @classes = @decls.group_by { |d| d.name.to_s }
     end
 
     def stub
@@ -30,7 +29,7 @@ module SpinelUnits
       @decls.each do |d|
         next unless d.is_a?(RBS::AST::Declarations::Class)
         name = d.name.to_s
-        init = method(d, "initialize")
+        init = initializer(name)
         var = "o_#{name.downcase.gsub("::", "_")}"
         out << "#{var} = #{name}.new(#{args(init)})\n"
         members(d).each do |m|
@@ -50,6 +49,18 @@ module SpinelUnits
 
     def method(d, name)
       d.members.find { |m| m.is_a?(RBS::AST::Members::MethodDefinition) && m.name.to_s == name }
+    end
+
+    # The initialize of class n: of any declaration of n, else of its
+    # superclass.
+    def initializer(n)
+      decls = @classes.fetch(n, [])
+      decls.each do |d|
+        m = method(d, "initialize")
+        return m if m
+      end
+      sup = decls.find { |d| d.respond_to?(:super_class) && d.super_class }&.super_class
+      sup && initializer(sup.name.to_s.delete_prefix("::"))
     end
 
     def stub_decl(d)
@@ -135,9 +146,8 @@ module SpinelUnits
         when "Class" then "Object"
         else
           return "self" if d && d.name.to_s == n
-          k = @classes[n]
-          raise "stub.rb: no class #{n} in the interface" unless k
-          "#{n}.new(#{args(method(k, "initialize"))})"
+          raise "stub.rb: no class #{n} in the interface" unless @classes.key?(n)
+          "#{n}.new(#{args(initializer(n))})"
         end
       else
         raise "stub.rb: no value for #{t}"
