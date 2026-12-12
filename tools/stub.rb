@@ -41,17 +41,18 @@ module SpinelUnits
     def driver
       out = +""
       @classes.each do |name, decls|
-        ms = decls.flat_map { |d| members(d) }.reject { |m| PRIVATE.include?(m.name) }
+        ms = decls.flat_map { |d| members(d).map { |m| [m, name] } }.reject { |m, _| PRIVATE.include?(m.name) }
         var = "o_#{name.downcase.gsub("::", "_")}"
         if decls.any? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           out << "#{var} = #{name}.new(#{args(initializer(name), [name])})\n"
-          ms += included(decls).flat_map { |d| members(d) }.reject { |m| m.kind == :singleton }
+          ms += included(name).flat_map { |k| @classes[k].flat_map { |d| members(d).map { |m| [m, k] } } }
+                              .reject { |m, _| m.kind == :singleton }
         else
-          ms = ms.select { |m| m.kind == :singleton } # a module has no instance
+          ms = ms.select { |m, _| m.kind == :singleton } # a module has no instance
         end
-        ms.each do |m|
+        ms.each do |m, ctx|
           recv = m.kind == :singleton ? name : var
-          out << call(recv, m) << "\n"
+          out << call(recv, m, ctx) << "\n"
         end
       end
       out
@@ -68,90 +69,108 @@ module SpinelUnits
       end
     end
 
-    # The type of each type alias, by its qualified name.
+    # [type, namespace] of each type alias, by its qualified name.
     def aliases(decls, ns)
       decls.each_with_object({}) do |d, h|
         n = ns ? "#{ns}::#{d.name}" : d.name.to_s.delete_prefix("::")
         case d
-        when RBS::AST::Declarations::TypeAlias then h[n] = d.type
+        when RBS::AST::Declarations::TypeAlias then h[n] = [d.type, n.rpartition("::").first]
         when RBS::AST::Declarations::Class, RBS::AST::Declarations::Module then h.merge!(aliases(d.members, n))
         end
       end
     end
 
-    # The qualified name of class n of the interface, nil when it has none.
-    # ponytail: a relative name is matched by its last segments, not by the
-    # lexical scope of RBS; an ambiguous one is an error.
-    def resolve(n)
-      n = n.to_s.delete_prefix("::")
-      return n if @classes.key?(n)
-      found = @classes.keys.select { |k| k.end_with?("::#{n}") }
-      raise "stub.rb: #{n} names #{found.join(" and ")}" if found.size > 1
-      found.first
+    # The qualified name in table of the name n written in the declaration
+    # of ctx: Ruby looks in ctx, then in each namespace around it.
+    def lookup(table, n, ctx)
+      n = n.to_s
+      return table.key?(n[2..]) ? n[2..] : nil if n.start_with?("::")
+      scope = ctx.to_s.split("::")
+      scope.size.downto(0) do |i|
+        k = (scope.first(i) + [n]).join("::")
+        return k if table.key?(k)
+      end
+      nil
     end
 
-    def aliased(t)
-      n = t.name.to_s.delete_prefix("::")
-      k = @aliases.key?(n) ? n : @aliases.keys.find { |a| a.end_with?("::#{n}") }
-      raise "stub.rb: no type #{n} in the interface" unless k
-      @aliases[k]
+    # The qualified name of the class or module n of the interface, nil when
+    # it has none.
+    def resolve(n, ctx)
+      lookup(@classes, n, ctx)
     end
 
-    def expand(t)
-      t = aliased(t) while t.is_a?(RBS::Types::Alias)
-      t.respond_to?(:map_type) ? t.map_type { |x| expand(x) } : t
+    def outer(n)
+      n.rpartition("::").first
     end
 
-    # t with the type aliases of the interface expanded and its names
-    # qualified, as the stubs define them at the top level.
-    def qualify(t)
-      q = ->(x) { expand(x).map_type_name { |n, _, _| (k = resolve(n)) ? RBS::TypeName.parse(k) : n } }
-      t.is_a?(RBS::MethodType) ? t.map_type(&q) : q.(t)
+    # t, written in the declaration of ctx, with the type aliases of the
+    # interface expanded and its names qualified, as the stubs define them at
+    # the top level.
+    def qualify(t, ctx)
+      case t
+      when RBS::MethodType then t.map_type { |x| qualify(x, ctx) }
+      when RBS::Types::Alias
+        k = lookup(@aliases, t.name, ctx)
+        raise "stub.rb: no type #{t.name} in the interface" unless k
+        type, ns = @aliases[k]
+        qualify(type, ns)
+      when RBS::Types::ClassInstance
+        RBS::Types::ClassInstance.new(name: qualified(t.name, ctx), args: t.args.map { |x| qualify(x, ctx) }, location: t.location)
+      when RBS::Types::ClassSingleton
+        RBS::Types::ClassSingleton.new(name: qualified(t.name, ctx), location: t.location)
+      else
+        t.respond_to?(:map_type) ? t.map_type { |x| qualify(x, ctx) } : t
+      end
+    end
+
+    def qualified(name, ctx)
+      k = resolve(name, ctx)
+      k ? RBS::TypeName.parse(k) : name
     end
 
     def dependencies(n)
-      ns = n.rpartition("::").first
+      ns = outer(n)
       names = @classes[n].flat_map do |d|
-        sup = d.respond_to?(:super_class) && d.super_class ? [d.super_class.name] : []
-        sup + d.members.grep(RBS::AST::Members::Include).map(&:name)
+        sup = d.respond_to?(:super_class) && d.super_class ? [resolve(d.super_class.name, ns)] : []
+        sup + included(n)
       end
-      ([ns.empty? ? nil : ns] + names.map { |x| resolve(x) }).compact.uniq - [n]
+      ([ns.empty? ? nil : ns] + names).compact.uniq - [n]
     end
 
-    # The declarations of the modules of the interface that decls include.
-    def included(decls)
-      decls.flat_map { |d| d.members.grep(RBS::AST::Members::Include) }
-        .filter_map { |m| resolve(m.name) }.uniq.flat_map { |k| @classes[k] }
+    # The names of the modules of the interface that class n includes.
+    def included(n)
+      @classes[n].flat_map { |d| d.members.grep(RBS::AST::Members::Include) }
+        .filter_map { |m| resolve(m.name, n) }.uniq
     end
 
     def members(d)
       d.members.select { |m| m.is_a?(RBS::AST::Members::MethodDefinition) || m.is_a?(RBS::AST::Members::Attribute) }
     end
 
-    def method(d, name)
+    def find_method(d, name)
       d.members.find { |m| m.is_a?(RBS::AST::Members::MethodDefinition) && m.name.to_s == name }
     end
 
-    # The initialize of class n: of any declaration of n, else of its
-    # superclass.
+    # The method type of the initialize of class n: of any declaration of n,
+    # else of its superclass.
     def initializer(n)
       decls = @classes.fetch(n, [])
       decls.each do |d|
-        m = method(d, "initialize")
-        return m if m
+        m = find_method(d, "initialize")
+        return qualify(m.overloads.first.method_type, n) if m
       end
       sup = decls.find { |d| d.respond_to?(:super_class) && d.super_class }&.super_class
-      sup && (k = resolve(sup.name)) && initializer(k)
+      sup && (k = resolve(sup.name, outer(n))) && initializer(k)
     end
 
     def stub_decl(n, d)
       kw = d.is_a?(RBS::AST::Declarations::Module) ? "module" : "class"
-      sup = d.respond_to?(:super_class) && d.super_class ? " < #{resolve(d.super_class.name) || d.super_class.name}" : ""
+      sup = d.respond_to?(:super_class) && d.super_class ? " < #{resolve(d.super_class.name, outer(n)) || d.super_class.name}" : ""
       out = +"#{kw} #{n}#{sup}\n"
       d.members.each do |m|
         case m
         when RBS::AST::Members::Include
-          out << "  include #{resolve(m.name) || m.name}\n"
+          out << "  include #{resolve(m.name, n) || m.name}\n"
         when RBS::AST::Members::Attribute
           out << stub_attribute(m, n)
         when RBS::AST::Members::MethodDefinition
@@ -162,7 +181,7 @@ module SpinelUnits
     end
 
     def stub_attribute(m, own)
-      t = qualify(m.type)
+      t = qualify(m.type, own)
       prefix = m.kind == :singleton ? "self." : ""
       own = nil if m.kind == :singleton
       out = +""
@@ -176,7 +195,7 @@ module SpinelUnits
     end
 
     def stub_method(m, own)
-      ft = qualify(m.overloads.first.method_type)
+      ft = qualify(m.overloads.first.method_type, own)
       fn = ft.type
       sig = "  #: #{ft}\n"
       head = m.kind == :singleton ? "self.#{m.name}" : m.name.to_s
@@ -223,12 +242,13 @@ module SpinelUnits
 
     def args(init, seen = [])
       return "" unless init
-      arguments(init.overloads.first.method_type.type, seen).join(", ")
+      arguments(init.type, seen).join(", ")
     end
 
-    def call(recv, m)
-      return attribute_calls(recv, m) if m.is_a?(RBS::AST::Members::Attribute)
-      ft = m.overloads.first.method_type
+    # The call of method m, written in the declaration of ctx, on recv.
+    def call(recv, m, ctx)
+      return attribute_calls(recv, m, ctx) if m.is_a?(RBS::AST::Members::Attribute)
+      ft = qualify(m.overloads.first.method_type, ctx)
       as = arguments(ft.type)
       a = as.join(", ")
       blk = ft.block ? " { |*xs| xs }" : ""
@@ -243,10 +263,11 @@ module SpinelUnits
       end
     end
 
-    def attribute_calls(recv, m)
+    def attribute_calls(recv, m, ctx)
+      t = qualify(m.type, ctx)
       calls = []
       calls << "#{recv}.#{m.name}" unless m.is_a?(RBS::AST::Members::AttrWriter)
-      calls << "#{recv}.#{m.name} = #{value(m.type, nil)}" unless m.is_a?(RBS::AST::Members::AttrReader)
+      calls << "#{recv}.#{m.name} = #{value(t, nil)}" unless m.is_a?(RBS::AST::Members::AttrReader)
       calls.join("\n")
     end
 
@@ -272,9 +293,8 @@ module SpinelUnits
       when RBS::Types::Literal then t.literal.is_a?(String) ? "+#{t.literal.inspect}" : t.literal.inspect
       when RBS::Types::Tuple then "[#{t.types.map { |x| value(x, own, seen) }.join(", ")}]"
       when RBS::Types::Record then "{ #{t.all_fields.map { |k, (x, _)| "#{k}: #{value(x, own, seen)}" }.join(", ")} }"
-      when RBS::Types::ClassSingleton then resolve(t.name) || t.name.to_s.delete_prefix("::")
+      when RBS::Types::ClassSingleton then t.name.to_s.delete_prefix("::")
       when RBS::Types::Proc then "->(#{params(t.type, own).join(", ")}) { #{value(t.type.return_type, own, seen)} }"
-      when RBS::Types::Alias then value(aliased(t), own, seen)
       when RBS::Types::ClassInstance
         n = t.name.to_s.delete_prefix("::")
         case n
@@ -294,7 +314,7 @@ module SpinelUnits
         when "Regexp" then "//"
         when "Time" then "Time.at(0)"
         else
-          k = resolve(n)
+          k = resolve(n, nil)
           raise "stub.rb: no class #{n} in the interface" unless k
           raise "stub.rb: no value of module #{k}" if @classes[k].none? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           return "self" if own == k
