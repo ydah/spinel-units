@@ -135,7 +135,7 @@ module SpinelUnits
         sup = d.respond_to?(:super_class) && d.super_class ? [resolve(d.super_class.name, ns)] : []
         sup + included(n)
       end
-      ([ns.empty? ? nil : ns] + names).compact.uniq - [n]
+      ([@classes.key?(ns) ? ns : nil] + names).compact.uniq - [n]
     end
 
     # The names of the modules of the interface that class n includes.
