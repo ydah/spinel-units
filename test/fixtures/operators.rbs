@@ -1,0 +1,14 @@
+class Vec
+  def +: (Vec) -> Vec
+  def ==: (untyped) -> bool
+  def <=>: (Vec) -> Integer
+  def []: (Integer) -> Float
+  def []=: (Integer, Float) -> Float
+  def -@: () -> Vec
+  def !: () -> bool
+  def <<: (Float) -> Vec
+  def empty?: () -> bool
+  def x=: (Float) -> Float
+  def respond_to_missing?: (Symbol, bool) -> bool
+  def self.[]: (Float, Float) -> Vec
+end
