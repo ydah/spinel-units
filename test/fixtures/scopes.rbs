@@ -1,0 +1,34 @@
+module Shadow
+  class BasicObject
+  end
+
+  class Blank < BasicObject
+  end
+end
+
+class Plain < BasicObject
+  def size: () -> Integer
+end
+
+module A
+  class Tag
+  end
+
+  module B
+    class Tag
+    end
+
+    type tags = Array[Tag]
+
+    class User
+      def tag: () -> Tag
+      def outer: () -> A::Tag
+      def tags: () -> tags
+    end
+  end
+
+  class Other
+    def tag: () -> Tag
+    def user: () -> B::User
+  end
+end
