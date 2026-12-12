@@ -17,6 +17,9 @@ module SpinelUnits
     # A value of a class whose initialize needs a value of the class.
     class Cycle < StandardError; end
 
+    # The methods that Ruby makes private when they are defined.
+    PRIVATE = %i[initialize initialize_copy initialize_clone initialize_dup respond_to_missing?].freeze
+
     def initialize(src)
       _, _, decls = RBS::Parser.parse_signature(src)
       @decls = flatten(decls, nil)
@@ -38,7 +41,7 @@ module SpinelUnits
     def driver
       out = +""
       @classes.each do |name, decls|
-        ms = decls.flat_map { |d| members(d) }.reject { |m| m.name == :initialize }
+        ms = decls.flat_map { |d| members(d) }.reject { |m| PRIVATE.include?(m.name) }
         var = "o_#{name.downcase.gsub("::", "_")}"
         if decls.any? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           out << "#{var} = #{name}.new(#{args(initializer(name), [name])})\n"
@@ -211,7 +214,7 @@ module SpinelUnits
     def arguments(fn, seen = [])
       pos = fn.required_positionals + fn.optional_positionals + [fn.rest_positionals].compact + fn.trailing_positionals
       kw = fn.required_keywords.merge(fn.optional_keywords)
-      (pos.map { |p| value(p.type, nil, seen) } + kw.map { |k, p| "#{k}: #{value(p.type, nil, seen)}" }).join(", ")
+      pos.map { |p| value(p.type, nil, seen) } + kw.map { |k, p| "#{k}: #{value(p.type, nil, seen)}" }
     end
 
     def block_params(b)
@@ -220,19 +223,23 @@ module SpinelUnits
 
     def args(init, seen = [])
       return "" unless init
-      arguments(init.overloads.first.method_type.type, seen)
+      arguments(init.overloads.first.method_type.type, seen).join(", ")
     end
 
     def call(recv, m)
       return attribute_calls(recv, m) if m.is_a?(RBS::AST::Members::Attribute)
       ft = m.overloads.first.method_type
-      a = arguments(ft.type)
+      as = arguments(ft.type)
+      a = as.join(", ")
       blk = ft.block ? " { |*xs| xs }" : ""
       name = m.name.to_s
-      if name.end_with?("=")
-        "#{recv}.#{name.chomp("=")} = #{a}"
-      else
-        "#{recv}.#{name}#{a.empty? ? "" : "(#{a})"}#{blk}"
+      case name
+      when /\A[A-Za-z_]\w*[?!]?\z/ then "#{recv}.#{name}#{a.empty? ? "" : "(#{a})"}#{blk}"
+      when /\A[A-Za-z_]\w*=\z/ then "#{recv}.#{name.chomp("=")} = #{a}"
+      when "[]" then "#{recv}[#{a}]"
+      when "[]=" then "#{recv}[#{as[0...-1].join(", ")}] = #{as.last}"
+      when "+@", "-@", "!", "~" then "#{name.delete("@")}#{recv}"
+      else as.size == 1 ? "#{recv} #{name} #{a}" : "#{recv}.public_send(#{name.to_sym.inspect}#{as.map { |x| ", #{x}" }.join})"
       end
     end
 
