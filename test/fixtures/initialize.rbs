@@ -1,0 +1,20 @@
+class Base
+  def initialize: (Integer) -> void
+end
+
+class Sub < Base
+  def base: () -> Base
+end
+
+class Open
+end
+
+class Open
+  def initialize: (String) -> void
+  def again: () -> Open
+end
+
+class User
+  def sub: () -> Sub
+  def open: () -> Open
+end
