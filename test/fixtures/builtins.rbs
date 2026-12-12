@@ -1,0 +1,16 @@
+class Integer
+  def double: () -> Integer
+end
+
+class Array[unchecked out Elem]
+  def second: () -> Elem
+end
+
+class Time
+  def initialize: (Integer, Integer) -> void
+  def stamp: () -> String
+end
+
+class Range[out Elem]
+  def width: () -> Integer
+end
