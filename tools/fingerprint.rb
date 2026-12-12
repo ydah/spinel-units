@@ -5,7 +5,8 @@
 #   ruby tools/fingerprint.rb SIG.rbs   prints a SHA-256
 #
 # The fingerprint is of the declarations, not of the text: comments, blank
-# lines, layout and the order of the classes do not change it. A unit that
+# lines, layout and the order of the declarations do not change it, nor
+# the order of the declarations of a class declared twice. A unit that
 # depends on an interface is compiled again only when it changes.
 require "rbs"
 require "digest"
@@ -14,10 +15,12 @@ require "stringio"
 module SpinelUnits
   def self.fingerprint(src)
     _, _, decls = RBS::Parser.parse_signature(src)
-    out = StringIO.new
-    RBS::Writer.new(out: out).write(decls.sort_by { |d| d.name.to_s })
-    text = out.string.lines.reject { |l| l.strip.start_with?("#") || l.strip.empty? }.join
-    Digest::SHA256.hexdigest(text)
+    texts = decls.map do |d|
+      out = StringIO.new
+      RBS::Writer.new(out: out).write([d])
+      [d.name.to_s, out.string.lines.reject { |l| l.strip.start_with?("#") || l.strip.empty? }.join]
+    end
+    Digest::SHA256.hexdigest(texts.sort.map(&:last).join)
   end
 end
 
