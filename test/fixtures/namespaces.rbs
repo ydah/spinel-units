@@ -1,0 +1,7 @@
+class String::Helper
+  def shout: (String) -> String
+end
+
+class Comparable::Probe
+  def ok: () -> bool
+end
