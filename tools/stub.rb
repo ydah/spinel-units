@@ -10,25 +10,31 @@
 # or Hash has no element type, so a stub never answers one. A method with
 # a block yields one value of each block parameter.
 require "rbs"
+require "tsort"
 
 module SpinelUnits
   class Stub
     def initialize(src)
-      _, _, @decls = RBS::Parser.parse_signature(src)
-      @classes = @decls.group_by { |d| d.name.to_s }
+      _, _, decls = RBS::Parser.parse_signature(src)
+      @decls = flatten(decls, nil)
+      @classes = @decls.group_by(&:first).transform_values { |ds| ds.map(&:last) }
     end
 
+    # A class or module after its namespace, its superclass and the modules
+    # it includes, so that each is defined when its stub is read.
     def stub
-      @decls.map { |d| stub_decl(d) }.join("\n")
+      deps = ->(n, &b) { dependencies(n).each(&b) }
+      TSort.tsort(@classes.method(:each_key), deps).flat_map do |n|
+        @classes[n].map { |d| stub_decl(n, d) }
+      end.join("\n")
     end
 
     # One call of each public method, so that the program reaches them with
     # the types of the interface.
     def driver
       out = +""
-      @decls.each do |d|
+      @decls.each do |name, d|
         next unless d.is_a?(RBS::AST::Declarations::Class)
-        name = d.name.to_s
         init = initializer(name)
         var = "o_#{name.downcase.gsub("::", "_")}"
         out << "#{var} = #{name}.new(#{args(init)})\n"
@@ -42,6 +48,42 @@ module SpinelUnits
     end
 
     private
+
+    # [qualified name, declaration] of each class and module, nested ones too.
+    def flatten(decls, ns)
+      decls.flat_map do |d|
+        next [] unless d.is_a?(RBS::AST::Declarations::Class) || d.is_a?(RBS::AST::Declarations::Module)
+        n = ns ? "#{ns}::#{d.name}" : d.name.to_s.delete_prefix("::")
+        [[n, d]] + flatten(d.members, n)
+      end
+    end
+
+    # The qualified name of class n of the interface, nil when it has none.
+    # ponytail: a relative name is matched by its last segments, not by the
+    # lexical scope of RBS; an ambiguous one is an error.
+    def resolve(n)
+      n = n.to_s.delete_prefix("::")
+      return n if @classes.key?(n)
+      found = @classes.keys.select { |k| k.end_with?("::#{n}") }
+      raise "stub.rb: #{n} names #{found.join(" and ")}" if found.size > 1
+      found.first
+    end
+
+    # t with the names of the interface qualified, as the stubs define them
+    # at the top level.
+    def qualify(t)
+      q = ->(x) { x.map_type_name { |n, _, _| (k = resolve(n)) ? RBS::TypeName.parse(k) : n } }
+      t.is_a?(RBS::MethodType) ? t.map_type(&q) : q.(t)
+    end
+
+    def dependencies(n)
+      ns = n.rpartition("::").first
+      names = @classes[n].flat_map do |d|
+        sup = d.respond_to?(:super_class) && d.super_class ? [d.super_class.name] : []
+        sup + d.members.grep(RBS::AST::Members::Include).map(&:name)
+      end
+      ([ns.empty? ? nil : ns] + names.map { |x| resolve(x) }).compact.uniq - [n]
+    end
 
     def members(d)
       d.members.select { |m| m.is_a?(RBS::AST::Members::MethodDefinition) || m.is_a?(RBS::AST::Members::Attribute) }
@@ -60,71 +102,72 @@ module SpinelUnits
         return m if m
       end
       sup = decls.find { |d| d.respond_to?(:super_class) && d.super_class }&.super_class
-      sup && initializer(sup.name.to_s.delete_prefix("::"))
+      sup && (k = resolve(sup.name)) && initializer(k)
     end
 
-    def stub_decl(d)
+    def stub_decl(n, d)
       kw = d.is_a?(RBS::AST::Declarations::Module) ? "module" : "class"
-      sup = d.respond_to?(:super_class) && d.super_class ? " < #{d.super_class.name}" : ""
-      out = +"#{kw} #{d.name}#{sup}\n"
+      sup = d.respond_to?(:super_class) && d.super_class ? " < #{resolve(d.super_class.name) || d.super_class.name}" : ""
+      out = +"#{kw} #{n}#{sup}\n"
       d.members.each do |m|
         case m
         when RBS::AST::Members::Include
-          out << "  include #{m.name}\n"
+          out << "  include #{resolve(m.name) || m.name}\n"
         when RBS::AST::Members::Attribute
-          out << stub_attribute(m, d)
+          out << stub_attribute(m, n)
         when RBS::AST::Members::MethodDefinition
-          out << stub_method(m, d)
+          out << stub_method(m, n)
         end
       end
       out << "end\n"
     end
 
-    def stub_attribute(m, d)
+    def stub_attribute(m, own)
+      t = qualify(m.type)
       prefix = m.kind == :singleton ? "self." : ""
-      d = nil if m.kind == :singleton
+      own = nil if m.kind == :singleton
       out = +""
       unless m.is_a?(RBS::AST::Members::AttrWriter)
-        out << "  #: () -> #{m.type}\n  def #{prefix}#{m.name} = #{value(m.type, d)}\n"
+        out << "  #: () -> #{t}\n  def #{prefix}#{m.name} = #{value(t, own)}\n"
       end
       unless m.is_a?(RBS::AST::Members::AttrReader)
-        out << "  #: (#{m.type}) -> #{m.type}\n  def #{prefix}#{m.name}=(a0)\n    a0\n  end\n"
+        out << "  #: (#{t}) -> #{t}\n  def #{prefix}#{m.name}=(a0)\n    a0\n  end\n"
       end
       out
     end
 
-    def stub_method(m, d)
-      ft = m.overloads.first.method_type
+    def stub_method(m, own)
+      ft = qualify(m.overloads.first.method_type)
       fn = ft.type
       sig = "  #: #{ft}\n"
       head = m.kind == :singleton ? "self.#{m.name}" : m.name.to_s
-      d = nil if m.kind == :singleton # self of a class method is the class
-      names = params(fn, d)
+      own = nil if m.kind == :singleton # self of a class method is the class
+      names = params(fn, own)
       plist = names.empty? ? "" : "(#{names.join(", ")})"
       body = []
       if m.name == :initialize
         body << "nil"
       else
         if ft.block
-          vals = block_params(ft.block).map { |t| value(t, d) }
+          vals = block_params(ft.block).map { |t| value(t, own) }
           body << "yield #{vals.join(", ")}"
         end
-        body << value(fn.return_type, d)
+        body << value(fn.return_type, own)
       end
       "#{sig}  def #{head}#{plist}\n    #{body.join("\n    ")}\n  end\n"
     end
 
     # The parameters of a stub of fn. An optional one defaults to a value of
-    # its type. self in a stub of class d.
-    def params(fn, d)
+    # its type. self in a stub of class own.
+    def params(fn, own)
       i = -1
       pos = -> { "a#{i += 1}" }
       fn.required_positionals.map { pos.() } +
-        fn.optional_positionals.map { |p| "#{pos.()} = #{value(p.type, d)}" } +
+        fn.optional_positionals.map { |p| "#{pos.()} = #{value(p.type, own)}" } +
         (fn.rest_positionals ? ["*#{pos.()}"] : []) +
         fn.trailing_positionals.map { pos.() } +
         fn.required_keywords.keys.map { |k| "#{k}:" } +
-        fn.optional_keywords.map { |k, p| "#{k}: #{value(p.type, d)}" } +
+        fn.optional_keywords.map { |k, p| "#{k}: #{value(p.type, own)}" } +
         (fn.rest_keywords ? ["**#{pos.()}"] : [])
     end
 
@@ -164,14 +207,14 @@ module SpinelUnits
       calls.join("\n")
     end
 
-    # One value of type t. self in a stub of class d.
-    def value(t, d)
+    # One value of type t. self in a stub of class own.
+    def value(t, own)
       case t
       when RBS::Types::Bases::Bool then "true"
       when RBS::Types::Bases::Void, RBS::Types::Bases::Nil, RBS::Types::Bases::Any then "nil"
       when RBS::Types::Bases::Self, RBS::Types::Bases::Instance then "self"
-      when RBS::Types::Optional then value(t.type, d)
-      when RBS::Types::Union then value(t.types.first, d)
+      when RBS::Types::Optional then value(t.type, own)
+      when RBS::Types::Union then value(t.types.first, own)
       when RBS::Types::ClassInstance
         n = t.name.to_s.delete_prefix("::")
         case n
@@ -179,13 +222,14 @@ module SpinelUnits
         when "Float" then "0.0"
         when "String" then "+\"\""
         when "Symbol" then ":a"
-        when "Array" then "[#{value(t.args[0], d)}]"
-        when "Hash" then "{ #{value(t.args[0], d)} => #{value(t.args[1], d)} }"
+        when "Array" then "[#{value(t.args[0], own)}]"
+        when "Hash" then "{ #{value(t.args[0], own)} => #{value(t.args[1], own)} }"
         when "Class" then "Object"
         else
-          return "self" if d && d.name.to_s == n
-          raise "stub.rb: no class #{n} in the interface" unless @classes.key?(n)
-          "#{n}.new(#{args(initializer(n))})"
+          k = resolve(n)
+          raise "stub.rb: no class #{n} in the interface" unless k
+          return "self" if own == k
+          "#{k}.new(#{args(initializer(k))})"
         end
       else
         raise "stub.rb: no value for #{t}"
