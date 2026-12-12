@@ -6,7 +6,7 @@
 #    program runs. When NAME.spinel.rbs is there, it is the RBS that spinel
 #    infers for the program.
 # Then tools/fingerprint.rb ignores the layout of shop.rbs but not a change
-# of a type.
+# of a type, and ignores the order of the declarations of a class.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
 RUBY=${RUBY:-ruby}
@@ -52,4 +52,9 @@ a=$($RUBY "$here/tools/fingerprint.rb" "$f/shop.rbs")
 b=$($RUBY "$here/tools/fingerprint.rb" "$tmp/moved.rbs")
 c=$($RUBY "$here/tools/fingerprint.rb" "$tmp/changed.rbs")
 if [ -n "$a" ] && [ "$a" = "$b" ] && [ "$a" != "$c" ]; then echo "ok   fingerprint"; else echo "FAIL fingerprint ($a $b $c)"; fail=1; fi
+printf 'class A\n  def f: () -> Integer\nend\nclass A\n  def g: () -> String\nend\n' > "$tmp/open1.rbs"
+printf 'class A\n  def g: () -> String\nend\nclass A\n  def f: () -> Integer\nend\n' > "$tmp/open2.rbs"
+a=$($RUBY "$here/tools/fingerprint.rb" "$tmp/open1.rbs")
+b=$($RUBY "$here/tools/fingerprint.rb" "$tmp/open2.rbs")
+if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "ok   fingerprint of a class declared twice"; else echo "FAIL fingerprint of a class declared twice ($a $b)"; fail=1; fi
 exit $fail
