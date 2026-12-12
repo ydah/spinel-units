@@ -37,13 +37,16 @@ module SpinelUnits
     # the types of the interface.
     def driver
       out = +""
-      @decls.each do |name, d|
-        next unless d.is_a?(RBS::AST::Declarations::Class)
-        init = initializer(name)
+      @classes.each do |name, decls|
+        ms = decls.flat_map { |d| members(d) }.reject { |m| m.name == :initialize }
         var = "o_#{name.downcase.gsub("::", "_")}"
-        out << "#{var} = #{name}.new(#{args(init, [name])})\n"
-        members(d).each do |m|
-          next if m.name == :initialize
+        if decls.any? { |d| d.is_a?(RBS::AST::Declarations::Class) }
+          out << "#{var} = #{name}.new(#{args(initializer(name), [name])})\n"
+          ms += included(decls).flat_map { |d| members(d) }.reject { |m| m.kind == :singleton }
+        else
+          ms = ms.select { |m| m.kind == :singleton } # a module has no instance
+        end
+        ms.each do |m|
           recv = m.kind == :singleton ? name : var
           out << call(recv, m) << "\n"
         end
@@ -110,6 +113,12 @@ module SpinelUnits
         sup + d.members.grep(RBS::AST::Members::Include).map(&:name)
       end
       ([ns.empty? ? nil : ns] + names.map { |x| resolve(x) }).compact.uniq - [n]
+    end
+
+    # The declarations of the modules of the interface that decls include.
+    def included(decls)
+      decls.flat_map { |d| d.members.grep(RBS::AST::Members::Include) }
+        .filter_map { |m| resolve(m.name) }.uniq.flat_map { |k| @classes[k] }
     end
 
     def members(d)

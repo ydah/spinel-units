@@ -1,0 +1,13 @@
+module Util
+  def self.twice: (Integer) -> Integer
+  def helper: () -> Integer
+end
+
+class Counter
+  include Util
+  def count: () -> Integer
+end
+
+class Counter
+  def reset: () -> void
+end

@@ -1,5 +1,6 @@
 o_dog = Dog.new(+"")
 o_dog.bark
+o_dog.name
 o_animal = Animal.new(+"")
 o_shop_leash = Shop::Leash.new()
 o_shop_leash.dog
