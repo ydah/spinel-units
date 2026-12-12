@@ -1,0 +1,16 @@
+class Node
+  def initialize: (Integer, Node?) -> void
+  def next_node: () -> Node?
+end
+
+class Tree
+  def initialize: (Leaf | Tree) -> void
+end
+
+class Leaf
+end
+
+class Forest
+  def tree: () -> Tree
+  def node: () -> Node
+end

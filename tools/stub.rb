@@ -14,6 +14,9 @@ require "tsort"
 
 module SpinelUnits
   class Stub
+    # A value of a class whose initialize needs a value of the class.
+    class Cycle < StandardError; end
+
     def initialize(src)
       _, _, decls = RBS::Parser.parse_signature(src)
       @decls = flatten(decls, nil)
@@ -38,7 +41,7 @@ module SpinelUnits
         next unless d.is_a?(RBS::AST::Declarations::Class)
         init = initializer(name)
         var = "o_#{name.downcase.gsub("::", "_")}"
-        out << "#{var} = #{name}.new(#{args(init)})\n"
+        out << "#{var} = #{name}.new(#{args(init, [name])})\n"
         members(d).each do |m|
           next if m.name == :initialize
           recv = m.kind == :singleton ? name : var
@@ -196,19 +199,19 @@ module SpinelUnits
     end
 
     # The arguments of a call of fn: a value of each parameter, one of a rest.
-    def arguments(fn)
+    def arguments(fn, seen = [])
       pos = fn.required_positionals + fn.optional_positionals + [fn.rest_positionals].compact + fn.trailing_positionals
       kw = fn.required_keywords.merge(fn.optional_keywords)
-      (pos.map { |p| value(p.type, nil) } + kw.map { |k, p| "#{k}: #{value(p.type, nil)}" }).join(", ")
+      (pos.map { |p| value(p.type, nil, seen) } + kw.map { |k, p| "#{k}: #{value(p.type, nil, seen)}" }).join(", ")
     end
 
     def block_params(b)
       b.type.required_positionals.map(&:type)
     end
 
-    def args(init)
+    def args(init, seen = [])
       return "" unless init
-      arguments(init.overloads.first.method_type.type)
+      arguments(init.overloads.first.method_type.type, seen)
     end
 
     def call(recv, m)
@@ -232,20 +235,30 @@ module SpinelUnits
     end
 
     # One value of type t. self in a stub of class own.
-    def value(t, own)
+    def value(t, own, seen = [])
       case t
       when RBS::Types::Bases::Bool then "true"
       when RBS::Types::Bases::Void, RBS::Types::Bases::Nil, RBS::Types::Bases::Any then "nil"
       when RBS::Types::Bases::Self, RBS::Types::Bases::Instance then "self"
-      when RBS::Types::Optional then value(t.type, own)
-      when RBS::Types::Union then value(t.types.first, own)
+      when RBS::Types::Optional
+        begin
+          value(t.type, own, seen)
+        rescue Cycle
+          "nil"
+        end
+      when RBS::Types::Union
+        t.types.each do |x|
+          return value(x, own, seen)
+        rescue Cycle => e
+          raise e if x.equal?(t.types.last)
+        end
       when RBS::Types::Bases::Top then "nil"
       when RBS::Types::Literal then t.literal.is_a?(String) ? "+#{t.literal.inspect}" : t.literal.inspect
-      when RBS::Types::Tuple then "[#{t.types.map { |x| value(x, own) }.join(", ")}]"
-      when RBS::Types::Record then "{ #{t.all_fields.map { |k, (x, _)| "#{k}: #{value(x, own)}" }.join(", ")} }"
+      when RBS::Types::Tuple then "[#{t.types.map { |x| value(x, own, seen) }.join(", ")}]"
+      when RBS::Types::Record then "{ #{t.all_fields.map { |k, (x, _)| "#{k}: #{value(x, own, seen)}" }.join(", ")} }"
       when RBS::Types::ClassSingleton then resolve(t.name) || t.name.to_s.delete_prefix("::")
-      when RBS::Types::Proc then "->(#{params(t.type, own).join(", ")}) { #{value(t.type.return_type, own)} }"
-      when RBS::Types::Alias then value(aliased(t), own)
+      when RBS::Types::Proc then "->(#{params(t.type, own).join(", ")}) { #{value(t.type.return_type, own, seen)} }"
+      when RBS::Types::Alias then value(aliased(t), own, seen)
       when RBS::Types::ClassInstance
         n = t.name.to_s.delete_prefix("::")
         case n
@@ -253,14 +266,14 @@ module SpinelUnits
         when "Float" then "0.0"
         when "String" then "+\"\""
         when "Symbol" then ":a"
-        when "Array" then "[#{value(t.args[0], own)}]"
-        when "Hash" then "{ #{value(t.args[0], own)} => #{value(t.args[1], own)} }"
+        when "Array" then "[#{value(t.args[0], own, seen)}]"
+        when "Hash" then "{ #{value(t.args[0], own, seen)} => #{value(t.args[1], own, seen)} }"
         when "Class" then "Object"
         when "Object" then "Object.new"
         when "NilClass" then "nil"
         when "TrueClass" then "true"
         when "FalseClass" then "false"
-        when "Range" then "(#{value(t.args[0], own)}..#{value(t.args[0], own)})"
+        when "Range" then "(#{value(t.args[0], own, seen)}..#{value(t.args[0], own, seen)})"
         when "Proc" then "->(*) { nil }"
         when "Regexp" then "//"
         when "Time" then "Time.at(0)"
@@ -269,7 +282,8 @@ module SpinelUnits
           raise "stub.rb: no class #{n} in the interface" unless k
           raise "stub.rb: no value of module #{k}" if @classes[k].none? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           return "self" if own == k
-          "#{k}.new(#{args(initializer(k))})"
+          raise Cycle, "stub.rb: no value of #{k}: its initialize needs one" if seen.include?(k)
+          "#{k}.new(#{args(initializer(k), seen + [k])})"
         end
       else
         raise "stub.rb: no value for #{t}"
