@@ -29,3 +29,10 @@ class Range
     0
   end
 end
+
+class Hash
+  #: () -> Hash
+  def pairs
+    { nil => nil }
+  end
+end

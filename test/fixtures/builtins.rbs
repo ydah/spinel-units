@@ -14,3 +14,7 @@ end
 class Range[out Elem]
   def width: () -> Integer
 end
+
+class Hash
+  def pairs: () -> Hash
+end

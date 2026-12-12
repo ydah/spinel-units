@@ -281,6 +281,11 @@ module SpinelUnits
       calls.join("\n")
     end
 
+    # The i-th type argument of t, untyped when t has none, as `Array` alone.
+    def arg(t, i)
+      t.args[i] || RBS::Types::Bases::Any.new(location: nil)
+    end
+
     # One value of type t. self in a stub of class own.
     def value(t, own, seen = [])
       case t
@@ -312,14 +317,14 @@ module SpinelUnits
         when "Float" then "0.0"
         when "String" then "+\"\""
         when "Symbol" then ":a"
-        when "Array" then "[#{value(t.args[0], own, seen)}]"
-        when "Hash" then "{ #{value(t.args[0], own, seen)} => #{value(t.args[1], own, seen)} }"
+        when "Array" then "[#{value(arg(t, 0), own, seen)}]"
+        when "Hash" then "{ #{value(arg(t, 0), own, seen)} => #{value(arg(t, 1), own, seen)} }"
         when "Class" then "Object"
         when "Object" then "Object.new"
         when "NilClass" then "nil"
         when "TrueClass" then "true"
         when "FalseClass" then "false"
-        when "Range" then "(#{value(t.args[0], own, seen)}..#{value(t.args[0], own, seen)})"
+        when "Range" then "(#{value(arg(t, 0), own, seen)}..#{value(arg(t, 0), own, seen)})"
         when "Proc" then "->(*) { nil }"
         when "Regexp" then "//"
         when "Time" then "Time.at(0)"

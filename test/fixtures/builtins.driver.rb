@@ -6,3 +6,5 @@ o_time = Time.at(0)
 o_time.stamp
 o_range = (nil..nil)
 o_range.width
+o_hash = { nil => nil }
+o_hash.pairs
