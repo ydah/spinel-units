@@ -1,0 +1,21 @@
+type count = Integer
+
+module Kinds
+  type label = String | Symbol
+end
+
+class Types
+  def alias: (count) -> count
+  def nested_alias: () -> Kinds::label
+  def literals: (1, :a, "s") -> :b
+  def tuple: () -> [Integer, String]
+  def record: () -> { a: Integer, ?b: String }
+  def singleton: () -> singleton(Types)
+  def lambda: (^(Integer) -> String) -> ^(Integer) -> String
+  def range: () -> Range[Integer]
+  def proc: () -> Proc
+  def regexp: () -> Regexp
+  def time: () -> Time
+  def classes: () -> [NilClass, TrueClass, FalseClass, Object]
+  def top: () -> top
+end

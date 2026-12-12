@@ -18,6 +18,7 @@ module SpinelUnits
       _, _, decls = RBS::Parser.parse_signature(src)
       @decls = flatten(decls, nil)
       @classes = @decls.group_by(&:first).transform_values { |ds| ds.map(&:last) }
+      @aliases = aliases(decls, nil)
     end
 
     # A class or module after its namespace, its superclass and the modules
@@ -58,6 +59,17 @@ module SpinelUnits
       end
     end
 
+    # The type of each type alias, by its qualified name.
+    def aliases(decls, ns)
+      decls.each_with_object({}) do |d, h|
+        n = ns ? "#{ns}::#{d.name}" : d.name.to_s.delete_prefix("::")
+        case d
+        when RBS::AST::Declarations::TypeAlias then h[n] = d.type
+        when RBS::AST::Declarations::Class, RBS::AST::Declarations::Module then h.merge!(aliases(d.members, n))
+        end
+      end
+    end
+
     # The qualified name of class n of the interface, nil when it has none.
     # ponytail: a relative name is matched by its last segments, not by the
     # lexical scope of RBS; an ambiguous one is an error.
@@ -69,10 +81,22 @@ module SpinelUnits
       found.first
     end
 
-    # t with the names of the interface qualified, as the stubs define them
-    # at the top level.
+    def aliased(t)
+      n = t.name.to_s.delete_prefix("::")
+      k = @aliases.key?(n) ? n : @aliases.keys.find { |a| a.end_with?("::#{n}") }
+      raise "stub.rb: no type #{n} in the interface" unless k
+      @aliases[k]
+    end
+
+    def expand(t)
+      t = aliased(t) while t.is_a?(RBS::Types::Alias)
+      t.respond_to?(:map_type) ? t.map_type { |x| expand(x) } : t
+    end
+
+    # t with the type aliases of the interface expanded and its names
+    # qualified, as the stubs define them at the top level.
     def qualify(t)
-      q = ->(x) { x.map_type_name { |n, _, _| (k = resolve(n)) ? RBS::TypeName.parse(k) : n } }
+      q = ->(x) { expand(x).map_type_name { |n, _, _| (k = resolve(n)) ? RBS::TypeName.parse(k) : n } }
       t.is_a?(RBS::MethodType) ? t.map_type(&q) : q.(t)
     end
 
@@ -215,6 +239,13 @@ module SpinelUnits
       when RBS::Types::Bases::Self, RBS::Types::Bases::Instance then "self"
       when RBS::Types::Optional then value(t.type, own)
       when RBS::Types::Union then value(t.types.first, own)
+      when RBS::Types::Bases::Top then "nil"
+      when RBS::Types::Literal then t.literal.is_a?(String) ? "+#{t.literal.inspect}" : t.literal.inspect
+      when RBS::Types::Tuple then "[#{t.types.map { |x| value(x, own) }.join(", ")}]"
+      when RBS::Types::Record then "{ #{t.all_fields.map { |k, (x, _)| "#{k}: #{value(x, own)}" }.join(", ")} }"
+      when RBS::Types::ClassSingleton then resolve(t.name) || t.name.to_s.delete_prefix("::")
+      when RBS::Types::Proc then "->(#{params(t.type, own).join(", ")}) { #{value(t.type.return_type, own)} }"
+      when RBS::Types::Alias then value(aliased(t), own)
       when RBS::Types::ClassInstance
         n = t.name.to_s.delete_prefix("::")
         case n
@@ -225,9 +256,18 @@ module SpinelUnits
         when "Array" then "[#{value(t.args[0], own)}]"
         when "Hash" then "{ #{value(t.args[0], own)} => #{value(t.args[1], own)} }"
         when "Class" then "Object"
+        when "Object" then "Object.new"
+        when "NilClass" then "nil"
+        when "TrueClass" then "true"
+        when "FalseClass" then "false"
+        when "Range" then "(#{value(t.args[0], own)}..#{value(t.args[0], own)})"
+        when "Proc" then "->(*) { nil }"
+        when "Regexp" then "//"
+        when "Time" then "Time.at(0)"
         else
           k = resolve(n)
           raise "stub.rb: no class #{n} in the interface" unless k
+          raise "stub.rb: no value of module #{k}" if @classes[k].none? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           return "self" if own == k
           "#{k}.new(#{args(initializer(k))})"
         end
