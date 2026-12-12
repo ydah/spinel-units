@@ -1,0 +1,6 @@
+class Point
+  attr_reader x: Integer
+  attr_writer y: Float
+  attr_accessor label: String
+  attr_accessor self.origin: Point
+end

@@ -44,7 +44,7 @@ module SpinelUnits
     private
 
     def members(d)
-      d.members.select { |m| m.is_a?(RBS::AST::Members::MethodDefinition) || m.is_a?(RBS::AST::Members::AttrReader) }
+      d.members.select { |m| m.is_a?(RBS::AST::Members::MethodDefinition) || m.is_a?(RBS::AST::Members::Attribute) }
     end
 
     def method(d, name)
@@ -71,13 +71,26 @@ module SpinelUnits
         case m
         when RBS::AST::Members::Include
           out << "  include #{m.name}\n"
-        when RBS::AST::Members::AttrReader
-          out << "  #: () -> #{m.type}\n  def #{m.name} = #{value(m.type, d)}\n"
+        when RBS::AST::Members::Attribute
+          out << stub_attribute(m, d)
         when RBS::AST::Members::MethodDefinition
           out << stub_method(m, d)
         end
       end
       out << "end\n"
+    end
+
+    def stub_attribute(m, d)
+      prefix = m.kind == :singleton ? "self." : ""
+      d = nil if m.kind == :singleton
+      out = +""
+      unless m.is_a?(RBS::AST::Members::AttrWriter)
+        out << "  #: () -> #{m.type}\n  def #{prefix}#{m.name} = #{value(m.type, d)}\n"
+      end
+      unless m.is_a?(RBS::AST::Members::AttrReader)
+        out << "  #: (#{m.type}) -> #{m.type}\n  def #{prefix}#{m.name}=(a0)\n    a0\n  end\n"
+      end
+      out
     end
 
     def stub_method(m, d)
@@ -132,15 +145,23 @@ module SpinelUnits
     end
 
     def call(recv, m)
-      ft = m.is_a?(RBS::AST::Members::AttrReader) ? nil : m.overloads.first.method_type
-      a = ft ? arguments(ft.type) : ""
-      blk = ft&.block ? " { |*xs| xs }" : ""
+      return attribute_calls(recv, m) if m.is_a?(RBS::AST::Members::Attribute)
+      ft = m.overloads.first.method_type
+      a = arguments(ft.type)
+      blk = ft.block ? " { |*xs| xs }" : ""
       name = m.name.to_s
       if name.end_with?("=")
         "#{recv}.#{name.chomp("=")} = #{a}"
       else
         "#{recv}.#{name}#{a.empty? ? "" : "(#{a})"}#{blk}"
       end
+    end
+
+    def attribute_calls(recv, m)
+      calls = []
+      calls << "#{recv}.#{m.name}" unless m.is_a?(RBS::AST::Members::AttrWriter)
+      calls << "#{recv}.#{m.name} = #{value(m.type, nil)}" unless m.is_a?(RBS::AST::Members::AttrReader)
+      calls.join("\n")
     end
 
     # One value of type t. self in a stub of class d.
