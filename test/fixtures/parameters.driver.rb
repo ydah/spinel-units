@@ -1,0 +1,7 @@
+o_params = Params.new(0, +"", k: :a)
+o_params.opt(0, 0)
+o_params.rest(0)
+o_params.trailing(0, +"", 0.0)
+o_params.keywords(k: 0, j: +"")
+o_params.rest_keywords(0)
+Params.make(0)

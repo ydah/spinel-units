@@ -1,0 +1,9 @@
+class Params
+  def initialize: (Integer, ?String, k: Symbol) -> void
+  def opt: (Integer, ?Integer) -> Integer
+  def rest: (*Integer) -> Integer
+  def trailing: (Integer, *String, Float) -> Integer
+  def keywords: (k: Integer, ?j: String) -> Integer
+  def rest_keywords: (Integer, **String) -> Integer
+  def self.make: (?Integer) -> Params
+end
