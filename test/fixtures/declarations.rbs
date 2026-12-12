@@ -1,0 +1,26 @@
+class Dog < Animal
+  include Named
+  def bark: () -> Shop::Leash
+end
+
+class Animal
+  def initialize: (String) -> void
+end
+
+module Named
+  def name: () -> String
+end
+
+module Shop
+  class Leash
+    def dog: () -> Dog
+    def tag: () -> Tag
+  end
+
+  class Tag
+  end
+end
+
+class Shop::Collar
+  def leash: () -> Leash
+end
