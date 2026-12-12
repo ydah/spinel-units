@@ -44,7 +44,7 @@ module SpinelUnits
         ms = decls.flat_map { |d| members(d).map { |m| [m, name] } }.reject { |m, _| PRIVATE.include?(m.name) }
         var = "o_#{name.downcase.gsub("::", "_")}"
         if decls.any? { |d| d.is_a?(RBS::AST::Declarations::Class) }
-          out << "#{var} = #{name}.new(#{args(initializer(name), [name])})\n"
+          out << "#{var} = #{receiver(name, decls)}\n"
           ms += included(name).flat_map { |k| @classes[k].flat_map { |d| members(d).map { |m| [m, k] } } }
                               .reject { |m, _| m.kind == :singleton }
         else
@@ -118,6 +118,7 @@ module SpinelUnits
         RBS::Types::ClassInstance.new(name: qualified(t.name, ctx), args: t.args.map { |x| qualify(x, ctx) }, location: t.location)
       when RBS::Types::ClassSingleton
         RBS::Types::ClassSingleton.new(name: qualified(t.name, ctx), location: t.location)
+      when RBS::Types::Variable then RBS::Types::Bases::Any.new(location: t.location) # a stub is not generic
       else
         t.respond_to?(:map_type) ? t.map_type { |x| qualify(x, ctx) } : t
       end
@@ -245,6 +246,15 @@ module SpinelUnits
       arguments(init.type, seen).join(", ")
     end
 
+    # An instance of class n for the driver. A class of Ruby that the
+    # interface reopens, as Integer, gets a value of its type, not a new.
+    def receiver(n, decls)
+      params = decls.map { |d| d.type_params.size }.max
+      t = RBS::Types::ClassInstance.new(name: RBS::TypeName.parse(n), args: Array.new(params) { RBS::Types::Bases::Any.new(location: nil) }, location: nil)
+      v = value(t, nil)
+      v.start_with?("#{n}.new(") ? "#{n}.new(#{args(initializer(n), [n])})" : v
+    end
+
     # The call of method m, written in the declaration of ctx, on recv.
     def call(recv, m, ctx)
       return attribute_calls(recv, m, ctx) if m.is_a?(RBS::AST::Members::Attribute)
@@ -269,6 +279,11 @@ module SpinelUnits
       calls << "#{recv}.#{m.name}" unless m.is_a?(RBS::AST::Members::AttrWriter)
       calls << "#{recv}.#{m.name} = #{value(t, nil)}" unless m.is_a?(RBS::AST::Members::AttrReader)
       calls.join("\n")
+    end
+
+    # The i-th type argument of t, untyped when t has none, as `Array` alone.
+    def arg(t, i)
+      t.args[i] || RBS::Types::Bases::Any.new(location: nil)
     end
 
     # One value of type t. self in a stub of class own.
@@ -302,14 +317,14 @@ module SpinelUnits
         when "Float" then "0.0"
         when "String" then "+\"\""
         when "Symbol" then ":a"
-        when "Array" then "[#{value(t.args[0], own, seen)}]"
-        when "Hash" then "{ #{value(t.args[0], own, seen)} => #{value(t.args[1], own, seen)} }"
+        when "Array" then "[#{value(arg(t, 0), own, seen)}]"
+        when "Hash" then "{ #{value(arg(t, 0), own, seen)} => #{value(arg(t, 1), own, seen)} }"
         when "Class" then "Object"
         when "Object" then "Object.new"
         when "NilClass" then "nil"
         when "TrueClass" then "true"
         when "FalseClass" then "false"
-        when "Range" then "(#{value(t.args[0], own, seen)}..#{value(t.args[0], own, seen)})"
+        when "Range" then "(#{value(arg(t, 0), own, seen)}..#{value(arg(t, 0), own, seen)})"
         when "Proc" then "->(*) { nil }"
         when "Regexp" then "//"
         when "Time" then "Time.at(0)"
