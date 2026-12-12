@@ -6,15 +6,16 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 "fork" means the branches `units-runtime` and `units-iface` of
 [ydah/spinel](https://github.com/ydah/spinel), on top of the pin
-`c37cf0644b0f`. Commands use `F=<fork worktree>/bin/spinel` and
+`08c8b1274666` (PR #14755; merged into the fork as `ef5aa920f5`). Commands use `F=<fork worktree>/bin/spinel` and
 `P=<a build of the pin>/spinel`. Every reproducer below was run again on
-2026-12-11 (fork `units-iface` at 9c56e06cfa).
+2026-12-12 on the pin 08c8b1274666 (fork `units-iface` at 2dc324f684):
+none of W1-W12 is fixed upstream yet.
 
 ## Open
 
 ### W1. A builtin library can take class ids before a unit's prelude
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: the prelude of `--use` places pad modules so that a unit's
   classes and the imported stubs sit at fixed ids. A builtin library that
   the entry needs (`lib/builtins/*.rb`) defines its class or module before
@@ -39,7 +40,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W2. Class ids are fixed when a unit is compiled
 
-- Seen: c37cf0644b0f.
+- Seen: 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: codegen writes class ids as integer literals all over the C
   (`case 100:`, `sp_box_obj(p, 100)`, `(sp_Class){100}`), so a unit cannot
   be given its ids at link time as the design asks.
@@ -53,7 +54,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W3. Passes over the text of the generated C
 
-- Seen: c37cf0644b0f.
+- Seen: 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: codegen has no single place that writes a Symbol literal, the
   NoMethodError of a call no class takes, or the body of a method.
 - Workaround (fork `src/codegen.c`): `unit_sym_literals` rewrites each
@@ -69,7 +70,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W4. Some arms still raise NoMethodError for another unit's object
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: a call whose receiver's class the unit does not know goes to
   the owner (`sp_unit_send`), except in the writer arms of a multiple
   assignment and in `k.new` where the unit types `k` as its own classes.
@@ -95,7 +96,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W5. A method nothing calls is not compiled
 
-- Seen: c37cf0644b0f.
+- Seen: 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: whole-program inference types a method from its calls. A
   method only another unit calls has no types, or is dropped.
 - Reproducer: `class V; def ==(o) = o.is_a?(V); end` alone;
@@ -112,7 +113,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W6. An empty Array or Hash literal has no element type
 
-- Seen: c37cf0644b0f.
+- Seen: 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: `def f = []` answers the general `sp_PolyArray`.
 - Reproducer: `printf 'def f = []\np f\n' > e.rb; $P e.rb -c -o e.c;
   grep 'sp_PolyArray \* sp_f' e.c`.
@@ -124,7 +125,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W7. A Range of another unit's objects is walked by the unit's own walker
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: `SP_ORANGE_WALK` in `lib/spinel_rt.h` is the kernel's static
   walker under `SPINEL_UNIT`; only `SPINEL_EXT_HOST` takes the runtime
   hook, so a unit walks `a..b` of another unit's objects with its own
@@ -136,7 +137,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W8. The layout of a frozen class is compared as C text
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: Spinel has no description of a class's layout. A nil-able
   Integer ivar adds `iv__nilb` sized for the whole hierarchy, and the
   ivar types are inferred, so two units can lay one class out differently.
@@ -150,7 +151,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W9. Boundary types are compared as C type names
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: a value crosses a unit boxed, but each side lays its slots out
   from its own inference.
 - Workaround: `same_layout` in `tools/link.rb` of the fork compares the C
@@ -161,7 +162,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W10. The stubs of imported classes are exported by `--ext-class all`
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: `ext_class_listed` (`src/analyze_util.c`) exports every class.
   Skipping the imported stubs broke a call by name to an imported method
   (`tags` in `test/units/hooks`).
@@ -173,7 +174,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W11. A module method's slots are not checked against the interface
 
-- Seen: fork on c37cf0644b0f.
+- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: a module's instance method is compiled once per class that
   includes it; its own scope holds no types.
 - Workaround: `unit_check` and `unit_ctypes` (fork `src/codegen.c`) skip
@@ -184,7 +185,7 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 ### W12. A package's native objects are known only to the driver
 
-- Seen: c37cf0644b0f.
+- Seen: 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: `spinel -c` writes the C of a program, but the objects of a
   package it uses (for example the C of `Dir.mktmpdir`'s package) are
   added only when spinel itself links. A unit's C names them as `extern`,
@@ -222,3 +223,10 @@ These are changes to Spinel itself on the fork, not workarounds.
   (`sp_unit_rec.superclass`).
 - A top-level `return` in a unit's init (`void NAME_init`) wrote a value
   (`g_c_ret_void` in `src/codegen.c`).
+- A program of units is threaded when a unit uses threads, and `spinel
+  link`'s main ends with `sp_unit_main_end` (the exit drain of threads).
+- `sp_unit_of` maps a singleton class and a `Class.new` class to its
+  unit; the runtime asks the other units for their exception classes
+  (`sp_exc_subclass_more_fn`).
+- A unit's pad modules are no class values, a unit's Symbol is no static
+  literal row, and a unit emits its class display hooks.

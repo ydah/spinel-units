@@ -21,6 +21,8 @@ fork of spinel: `units-runtime` and, on top of it, `units-iface` of
 | U8 (prototype) | Fingerprint of an interface | `tools/fingerprint.rb`; no manifest yet |
 | U1-U4 | Units in one process: one Symbol table, prefixed names, class ids per unit, hooks by class id | done on `units-runtime` |
 | U5-U14 | Interfaces, imported classes, typed calls, checks, manifest, `spinel link`, `Spinel::Unit.load`, frozen classes, docs | done on `units-iface` (stacked on `units-runtime`) |
+| Checks | `make test-corpus` and `tools/plan_check.sh` (U6b) of the fork; `make units-test`; `make units-corpus` (each test program as one unit) | test-corpus: no failure the pin does not have; plan_check: 0 conflicts; units-test 8/8; units-corpus 3381 pass, 16 fail of 3517 sampled |
+| Pin | spinel master the fork and `SPINEL_COMMIT` are on | 08c8b1274666 (PR #14755); units-runtime ef5aa920f5, units-iface 2dc324f684 |
 
 ## Use
 
