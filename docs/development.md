@@ -14,6 +14,7 @@ make test SPINEL_DIR=$HOME/src/spinel
 |---|---|
 | `make test` | `test/run.sh`: for each `test/fixtures/NAME.rbs`, the stubs and the driver, which ruby runs; then spinel compiles and runs them and infers `NAME.spinel.rbs` when it is there |
 | `make bench` | `bench/m0.sh`: the M0 measurement (`bench/unit-m0.md`) |
+| `make corpus` | `test/corpus.sh`: `tools/stub.rb` on the RBS that spinel infers for each 30th of its tests; one line per program (`ok`, `norbs`, `rbs`, `tool`, `ruby`) and the counts. Not in CI: it takes about 10 minutes |
 | `make upgrade_spinel` | writes the master of spinel to `SPINEL_COMMIT` and runs `make test` |
 | `make check-spinel-master` | runs the tests on the master of spinel in `build/spinel-master`, without moving the pin |
 
