@@ -251,8 +251,7 @@ module SpinelUnits
     def receiver(n, decls)
       params = decls.map { |d| d.type_params.size }.max
       t = RBS::Types::ClassInstance.new(name: RBS::TypeName.parse(n), args: Array.new(params) { RBS::Types::Bases::Any.new(location: nil) }, location: nil)
-      v = value(t, nil)
-      v.start_with?("#{n}.new(") ? "#{n}.new(#{args(initializer(n), [n])})" : v
+      builtin(t, nil, []) || "#{n}.new(#{args(initializer(n), [n])})"
     end
 
     # The call of method m, written in the declaration of ctx, on recv.
@@ -312,23 +311,7 @@ module SpinelUnits
       when RBS::Types::Proc then "->(#{params(t.type, own).join(", ")}) { #{value(t.type.return_type, own, seen)} }"
       when RBS::Types::ClassInstance
         n = t.name.to_s.delete_prefix("::")
-        case n
-        when "Integer" then "0"
-        when "Float" then "0.0"
-        when "String" then "+\"\""
-        when "Symbol" then ":a"
-        when "Array" then "[#{value(arg(t, 0), own, seen)}]"
-        when "Hash" then "{ #{value(arg(t, 0), own, seen)} => #{value(arg(t, 1), own, seen)} }"
-        when "Class" then "Object"
-        when "Object" then "Object.new"
-        when "NilClass" then "nil"
-        when "TrueClass" then "true"
-        when "FalseClass" then "false"
-        when "Range" then "(#{value(arg(t, 0), own, seen)}..#{value(arg(t, 0), own, seen)})"
-        when "Proc" then "->(*) { nil }"
-        when "Regexp" then "//"
-        when "Time" then "Time.at(0)"
-        else
+        builtin(t, own, seen) || begin
           k = resolve(n, nil)
           raise "stub.rb: no class #{n} in the interface" unless k
           raise "stub.rb: no value of module #{k}" if @classes[k].none? { |d| d.is_a?(RBS::AST::Declarations::Class) }
@@ -338,6 +321,32 @@ module SpinelUnits
         end
       else
         raise "stub.rb: no value for #{t}"
+      end
+    end
+
+    # A value of t, an instance of a class of Ruby; nil for another class.
+    def builtin(t, own, seen)
+      case t.name.to_s.delete_prefix("::")
+      when "Integer" then "0"
+      when "Float" then "0.0"
+      when "String" then "+\"\""
+      when "Symbol" then ":a"
+      when "Array" then "[#{value(arg(t, 0), own, seen)}]"
+      when "Hash" then "{ #{value(arg(t, 0), own, seen)} => #{value(arg(t, 1), own, seen)} }"
+      when "Class" then "Object"
+      when "Object" then "Object.new"
+      when "NilClass" then "nil"
+      when "TrueClass" then "true"
+      when "FalseClass" then "false"
+      when "Range" then "(#{value(arg(t, 0), own, seen)}..#{value(arg(t, 0), own, seen)})"
+      when "Proc" then "->(*) { nil }"
+      when "Regexp" then "//"
+      when "Time" then "Time.at(0)"
+      when "Rational" then "0r"
+      when "Complex" then "0i"
+      when "IO" then "$stdout"
+      when "File" then "File.new(__FILE__)"
+      when "Method" then "0.method(:to_s)"
       end
     end
   end

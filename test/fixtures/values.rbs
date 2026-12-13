@@ -1,0 +1,11 @@
+class Values
+  def ratio: (Rational) -> Rational
+  def complex: () -> Complex
+  def io: (IO) -> IO
+  def file: () -> File
+  def meth: () -> Method
+end
+
+class File
+  def tagged?: () -> bool
+end
