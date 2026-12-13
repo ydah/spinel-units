@@ -152,6 +152,16 @@ module SpinelUnits
       d.members.find { |m| m.is_a?(RBS::AST::Members::MethodDefinition) && m.name.to_s == name }
     end
 
+    # The method type of the new of class n: its own `def self.new`, else its
+    # initialize.
+    def constructor(n)
+      @classes.fetch(n, []).each do |d|
+        m = d.members.find { |x| x.is_a?(RBS::AST::Members::MethodDefinition) && x.name == :new && x.kind == :singleton }
+        return qualify(m.overloads.first.method_type, n) if m
+      end
+      initializer(n)
+    end
+
     # The method type of the initialize of class n: of any declaration of n,
     # else of its superclass.
     def initializer(n)
@@ -200,6 +210,7 @@ module SpinelUnits
       fn = ft.type
       sig = "  #: #{ft}\n"
       head = m.kind == :singleton ? "self.#{m.name}" : m.name.to_s
+      cls = own
       own = nil if m.kind == :singleton # self of a class method is the class
       names = params(fn, own)
       plist = names.empty? ? "" : "(#{names.join(", ")})"
@@ -211,7 +222,9 @@ module SpinelUnits
           vals = block_params(ft.block).map { |t| value(t, own) }
           body << "yield #{vals.join(", ")}"
         end
-        body << value(fn.return_type, own)
+        t = fn.return_type
+        own_new = m.kind == :singleton && m.name == :new && t.is_a?(RBS::Types::ClassInstance) && t.name.to_s == cls
+        body << (own_new ? "allocate" : value(t, own)) # a new of the class would call itself
       end
       "#{sig}  def #{head}#{plist}\n    #{body.join("\n    ")}\n  end\n"
     end
@@ -251,7 +264,7 @@ module SpinelUnits
     def receiver(n, decls)
       params = decls.map { |d| d.type_params.size }.max
       t = RBS::Types::ClassInstance.new(name: RBS::TypeName.parse(n), args: Array.new(params) { RBS::Types::Bases::Any.new(location: nil) }, location: nil)
-      builtin(t, nil, []) || "#{n}.new(#{args(initializer(n), [n])})"
+      builtin(t, nil, []) || "#{n}.new(#{args(constructor(n), [n])})"
     end
 
     # The call of method m, written in the declaration of ctx, on recv.
@@ -317,7 +330,7 @@ module SpinelUnits
           raise "stub.rb: no value of module #{k}" if @classes[k].none? { |d| d.is_a?(RBS::AST::Declarations::Class) }
           return "self" if own == k
           raise Cycle, "stub.rb: no value of #{k}: its initialize needs one" if seen.include?(k)
-          "#{k}.new(#{args(initializer(k), seen + [k])})"
+          "#{k}.new(#{args(constructor(k), seen + [k])})"
         end
       else
         raise "stub.rb: no value for #{t}"

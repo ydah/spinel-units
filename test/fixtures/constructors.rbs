@@ -1,0 +1,13 @@
+class Point
+  def initialize: (Integer, Integer) -> void
+  def self.new: (Integer) -> Point
+  def x: () -> Integer
+end
+
+class Pair
+  def self.new: (String, String) -> Array[String]
+end
+
+class Line
+  def from: () -> Point
+end
