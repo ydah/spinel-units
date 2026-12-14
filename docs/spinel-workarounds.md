@@ -213,7 +213,9 @@ none of W1-W12 is fixed upstream yet.
 - Spinel fix: reported for a Spinel PR; suspected in `ext_class_listed`
   (`src/analyze_util.c`) and `desugar_ext_forwarders`
   (`src/analyze_desugar.c`).
-- Status: open.
+- Status: open upstream (it still fails at `ad36eaca95`); fix proposed in
+  ydah/spinel#20 and matz/spinel#15323 (with W14): the export table and
+  the forwarders leave out what only a `builtins/` file defines.
 
 ### W14. `--ext-class all` makes `Process.kill` threaded
 
@@ -227,7 +229,8 @@ none of W1-W12 is fixed upstream yet.
 - Workaround: `test/units/signal` of the fork sends SIGTERM from outside.
 - Spinel fix: reported for a Spinel PR; `--ext-class all` should not
   export the classes that only the spliced builtins define.
-- Status: open.
+- Status: open upstream (it still fails at `ad36eaca95`); fix proposed in
+  ydah/spinel#20 and matz/spinel#15323 (with W13).
 
 ## Fixed on fork branches
 
