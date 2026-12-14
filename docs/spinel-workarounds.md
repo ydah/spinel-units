@@ -201,6 +201,34 @@ none of W1-W12 is fixed upstream yet.
   can add them.
 - Status: open.
 
+### W13. `--ext-class all` loses `Array#flat_map`
+
+- Seen: 08c8b1274666.
+- Symptom: `xs = [[1], [2]]; p xs.flat_map { |x| x }` compiled with
+  `--ext-init x_init --ext-class all` raises "undefined method 'flat_map'
+  for an instance of Array (NoMethodError)". CRuby and the same program
+  without `--ext-class all` print `[1, 2]`.
+- Workaround: `test/units/symbols` of the fork collects with `concat`, not
+  `flat_map`.
+- Spinel fix: reported for a Spinel PR; suspected in `ext_class_listed`
+  (`src/analyze_util.c`) and `desugar_ext_forwarders`
+  (`src/analyze_desugar.c`).
+- Status: open.
+
+### W14. `--ext-class all` makes `Process.kill` threaded
+
+- Seen: 08c8b1274666.
+- Symptom: `Process.kill(:TERM, Process.pid)` compiled with `--ext-init
+  x_init --ext-class all` exports the builtin `Process.detach`, whose body
+  spawns a Thread, so the C is marked `SPINEL_USES_THREADS`. Without
+  `--ext-class all` it is not. A program of units that rescues
+  SignalException around `Process.kill` then runs on the threaded runtime,
+  which installs no default SIGTERM handler, and dies by the signal.
+- Workaround: `test/units/signal` of the fork sends SIGTERM from outside.
+- Spinel fix: reported for a Spinel PR; `--ext-class all` should not
+  export the classes that only the spliced builtins define.
+- Status: open.
+
 ## Fixed on fork branches
 
 These are changes to Spinel itself on the fork, not workarounds.
