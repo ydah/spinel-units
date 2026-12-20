@@ -1,0 +1,17 @@
+# Hooks of the runtime that tools/hooks_check.rb lets one unit set for the
+# whole process: NAME, then why one serves every unit, or `open:` and what
+# a program of units gets wrong while it is the last unit's.
+sp_gc_collect_fn the process has one collector
+sp_stack_overflow_raise_fn the process has one stack-overflow handler; it raises the same builtin error
+sp_sym_name_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
+sp_sym_intern_n_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
+sp_json_sym_intern_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
+sp_cmeth_eqq_hook static in each unit: `K === x` asks only the classes of the unit that runs it; open: a class method `===` of another unit's class is not called
+sp_cext_dispatch_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_class_alloc_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_class_lookup_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_object_alloc_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_data_class_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_catch_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_throw_fn open: C extensions in units; the last unit's dispatch answers for all
+sp_cext_exception_new_fn open: C extensions in units; the last unit's dispatch answers for all
