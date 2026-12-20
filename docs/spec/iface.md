@@ -100,8 +100,9 @@ CLASS`: an importer calls it through `new`. A frozen class keeps
 `super`.
 
 These are not part of the boundary and give no item: `include`, `extend`,
-`prepend`, the instance variables of a class that is not frozen, and type
-aliases (they are expanded where they are used).
+`prepend`, the instance variables of a class that is not frozen, the
+variables of a class object (`self.@x`, `@@x`), and type aliases (they are
+expanded where they are used).
 
 ## Normal form
 

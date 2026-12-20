@@ -1,0 +1,16 @@
+# The variables of a class object are its own: no other unit reads them,
+# so they give no item, in a frozen class too.
+class Counter
+  self.@count: Integer
+  @@total: Integer
+  def self.count: () -> Integer
+  def bump: () -> Integer
+end
+
+%a{spinel:frozen}
+class Pt
+  self.@origin: Pt
+  @x: Integer
+  def initialize: (Integer) -> void
+  def x: () -> Integer
+end

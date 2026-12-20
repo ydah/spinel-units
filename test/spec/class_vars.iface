@@ -1,0 +1,27 @@
+# spinel-iface 2
+# unit class_vars
+# digest api e31c72f22f323365ff8572f92a742cea4d31fd9d220d1a6d0409cc8b1657d721
+# digest layout 25a3d31074db3561330ab681dd129e4f9d19d169d66169fece9652cf67a97d04
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order 576ab09b7270187ffe441b09294f9f84ef7b23a4c9b851e1d156e9e139d3ff80
+# class 0 Counter d=407782f90304fe8b1f1821672c2752dfb7ff622844dfad7b85d748b30ccab6bb
+# def Counter.count () -> Integer d=a09ea80438eac34ef439170c57d8e5e08fdc9ece62eb2527cb002d6aa7412024
+# def Counter#bump () -> Integer d=f84a7a3e8e0e3b4e0bb2e3b3419b5e604fb5b8a2cbbf8f307d108757827f2e86
+# class 1 Pt d=d742e3ed77eca14cb4fe5a425031ce0f2a744becadf331bc8f736dbf80ee9c36
+# frozen Pt d=27f202f4023507de0667172c7d17d050a475569c594ebf2d26bcbcdf867269a4
+# ivar Pt @x Integer
+# def Pt#initialize (Integer) -> void d=0f32aa32faf6e1820ae405309305e9315d68c5f24c1fa08b9eec113e62b04818
+# def Pt#x () -> Integer d=b6760cd88edac5d82d15ab081f4e06c67514c2b96377862c808a97fe666a1aeb
+#rbs class Counter
+#rbs   self.@count: Integer
+#rbs   @@total: Integer
+#rbs   def self.count: () -> Integer
+#rbs   def bump: () -> Integer
+#rbs end
+#rbs %a{spinel:frozen}
+#rbs class Pt
+#rbs   self.@origin: Pt
+#rbs   @x: Integer
+#rbs   def initialize: (Integer) -> void
+#rbs   def x: () -> Integer
+#rbs end

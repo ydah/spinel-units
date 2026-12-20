@@ -146,7 +146,8 @@ module SpinelUnits
         when RBS::AST::Members::InstanceVariable
           # the layout of a frozen class; any other class's ivars are its own detail
           k.ivars << [m.name.to_s, m.type] if k&.frozen
-        when RBS::AST::Members::Include, RBS::AST::Members::Extend, RBS::AST::Members::Prepend
+        when RBS::AST::Members::Include, RBS::AST::Members::Extend, RBS::AST::Members::Prepend,
+             RBS::AST::Members::ClassInstanceVariable, RBS::AST::Members::ClassVariable
           next
         when RBS::AST::Members::Private
           refuse("#{at(m)}: a private method is not part of a unit boundary; leave it out of the interface")
