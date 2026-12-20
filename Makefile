@@ -12,7 +12,7 @@ FORK_REF ?= units-iface
 FORK_DIR ?= build/fork
 NPROC := $(shell getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 
-.PHONY: all spinel fork test bench upgrade_spinel check-spinel-master workarounds
+.PHONY: all spinel fork test bench bench-units upgrade_spinel check-spinel-master workarounds
 
 all: test
 
@@ -47,6 +47,16 @@ test: spinel
 
 bench: spinel
 	SPINEL_DIR=$(abspath $(SPINEL_DIR)) RUBY="$(RUBY)" sh bench/m0.sh 20 50 100 200
+
+# M0, M2 and M4 of the units on the fork, as JSON rows in
+# build/bench/results.jsonl, and their indicators (bench/report.rb). With
+# BASELINE=OLD.jsonl, fails when an indicator is worse than in OLD.
+bench-units: fork
+	mkdir -p build/bench
+	{ SPINEL_DIR=$(abspath $(FORK_DIR)) RUBY="$(RUBY)" sh bench/m0.sh --json 20 50 100 200 && \
+	  SPINEL_DIR=$(abspath $(FORK_DIR)) sh bench/m2.sh --json && \
+	  SPINEL_DIR=$(abspath $(FORK_DIR)) sh bench/m4.sh --json; } > build/bench/results.jsonl
+	$(RUBY) bench/report.rb $(if $(BASELINE),--baseline $(BASELINE)) build/bench/results.jsonl
 
 # Move the pin to the master of spinel, then test. Commit SPINEL_COMMIT
 # when the test passes; see docs/development.md when it does not.

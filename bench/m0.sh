@@ -1,5 +1,5 @@
 #!/bin/sh
-# m0.sh K... -- milestone M0: the inference time of a whole program against
+# m0.sh [--json] K... -- milestone M0: the inference time of a whole program against
 # the time of its app on stubs of the library (bench/unit-m0.md).
 #
 # For each K, test/scale/gen.sh of spinel writes a program of K model,
@@ -8,12 +8,14 @@
 # program into stubs, and spinel compiles the stubs and the app. A row
 # gives the best of three `phase=analysis` times of each, and how many
 # method signatures of the stubbed program differ from the whole one's.
+# --json writes a JSON object for each row (bench/report.rb reads them).
 # Environment: SPINEL_DIR (a built spinel checkout), RUBY (needs rbs).
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 : "${SPINEL_DIR:?set SPINEL_DIR to a built spinel checkout}"
 S=$SPINEL_DIR/bin/spinel
 RUBY=${RUBY:-ruby}
+json=false; [ "${1-}" = --json ] && { json=true; shift; }
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/spinel-units-m0.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 best() {
@@ -25,8 +27,7 @@ best() {
   echo "$b"
 }
 sigs() { grep "def " "$1" | grep -v "def initialize" | sed 's/ #.*//'; }
-echo "| K | whole (ms) | stubs + app (ms) | ratio | methods | differ |"
-echo "|---|---|---|---|---|---|"
+$json || { echo "| K | whole (ms) | stubs + app (ms) | ratio | methods | differ |"; echo "|---|---|---|---|---|---|"; }
 for k in "$@"; do
   sh "$SPINEL_DIR/test/scale/gen.sh" "$k" > "$tmp/g.rb"
   n=$(grep -n '^acc = 0' "$tmp/g.rb" | cut -d: -f1)
@@ -38,5 +39,9 @@ for k in "$@"; do
   m=$(wc -l < "$tmp/a" | tr -d ' ')
   d=$(diff "$tmp/a" "$tmp/b" | grep -c '^<' || true)
   w=$(best "$tmp/g.rb"); s=$(best "$tmp/s.rb")
-  printf '| %s | %s | %s | %.1fx | %s | %s |\n' "$k" "$w" "$s" "$(echo "$w / $s" | bc -l)" "$m" "$d"
+  if $json; then
+    printf '{"bench":"m0","k":%s,"whole_ms":%s,"stubs_ms":%s,"ratio":%.2f,"methods":%s,"differ":%s}\n' "$k" "$w" "$s" "$(echo "$w / $s" | bc -l)" "$m" "$d"
+  else
+    printf '| %s | %s | %s | %.1fx | %s | %s |\n' "$k" "$w" "$s" "$(echo "$w / $s" | bc -l)" "$m" "$d"
+  fi
 done
