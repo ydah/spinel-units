@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # report.rb -- the indicators of the measurements, from the JSON rows of
-# bench/m0.sh, m2.sh and m4.sh.
+# bench/m0.sh, m2.sh, m3.rb and m4.sh.
 #
 #   ruby bench/report.rb RESULTS.jsonl...                  a table of each file
 #   ruby bench/report.rb --baseline OLD.jsonl NEW.jsonl    and fails on a regression
@@ -27,6 +27,8 @@ def indicators(rows)
       out["M0 K=#{r["k"]}: method types that differ"] = [r["differ"], :zero]
     when "m2"
       m2[[r["k"], r["units"]]][[r["build"], r["change"]]] = r
+    when "m3"
+      out["M3 #{r["set"]}: RBS that .iface #{r["iface"]} accepts, %"] = [r["rbs"].zero? ? nil : (100.0 * r["accepted"] / r["rbs"]).round(1), :higher]
     when "m4"
       next if r["case"] == "same"
       out["M4 #{r["link"]}: #{r["case"]} / same"] = [r["ratio"], :lower]
