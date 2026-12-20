@@ -48,7 +48,15 @@ def reason(out, rbs)
   end
   l.sub(/\A(spinel( iface)?|fingerprint\.rb): /, "").sub(/\A\S+\.rbs(:\d+)?: /, "")
    .gsub(%r{(/[^\s:]+)+}, "PATH").gsub(/`[^`]*`/, "`x`").gsub(/'[^']*'/, "'x'")
-   .gsub(/\b[A-Z]\w*(::[A-Z]\w*)*([#.]\S+)?/, "K").gsub(/\d+/, "N")[0, 90]
+   .gsub(/\b[A-Z]\w*(::[A-Z]\w*)*([#.]\S+)?/, "K").gsub(/\d+/, "N")
+   .then { |r| group(r) }
+end
+
+# One reason for the refusals of one rule.
+def group(r)
+  r.sub(/\Anot understood: def (self\.)?__.*/, "not understood: a method the compiler made (W14)")
+   .sub(/\Anot understood: self\.@.*/, "not understood: self.@x")
+   .sub(/(at a unit boundary|cross a unit boundary)\b.*/, "\\1")[0, 90]
 end
 
 def iface1(spinel, rbs)
