@@ -15,7 +15,7 @@ none of W1-W12 is fixed upstream yet.
 entry and compares what it shows with the entry's status; it exits 1 when
 they differ. CI runs it every week on the fork and on the master of
 spinel. On 2026-12-20 it shows W7 fixed on the fork, and every other entry
-open.
+open. W13-W15 were found by `tools/split_check.rb`.
 
 ## Open
 
@@ -39,6 +39,9 @@ open.
   `comp_class_new` in `src/compiler.c`) sees where the first pad landed and
   runs the compiler again with `SPINEL_UNIT_SHIFT=k`, which shortens the
   pads. A second move stops the compile.
+- Also: the pad modules are constants a program sees: `const_get` and
+  `constants` of a unit can answer `SpinelUnitPad1::P1`
+  (`test/const_get_implicit_self.rb` split by `tools/split_check.rb`).
 - Spinel fix: give the classes of builtin libraries ids after the
   program's, or let the compiler place a class at a given id
   (`comp_class_new`).
@@ -226,6 +229,51 @@ open.
 - Spinel fix: write the package objects a program needs into the output
   (a manifest line, or a `--print-link-objects` flag) so another linker
   can add them.
+- Status: open.
+
+### W13. `--emit-rbs` writes a module as a class
+
+- Seen: 08c8b1274666.
+- Symptom: `spinel x.rb --emit-rbs` writes `class M` for `module M`, and
+  drops `include M`. An interface made from that RBS declares a class
+  where the unit defines a module, and the unit does not compile (`M is
+  not a module`).
+- Reproducer: `tools/workaround_check.sh -p SPINEL W13`: `module M; def f
+  = 1; end; class A; include M; end; p A.new.f` gives `class M`.
+- Workaround: `tools/split_check.rb` writes `module` for a name the source
+  defines as a module.
+- Spinel fix: write the kind of each declaration as the program has it.
+- Status: open.
+
+### W14. `--emit-rbs` writes methods the compiler made
+
+- Seen: 08c8b1274666.
+- Symptom: the RBS has methods the program does not define:
+  `def send_action#pf:` (not RBS: the file does not parse), `def __inc 0
+  v:`, `def __to_enum_each:`.
+- Reproducer: `tools/workaround_check.sh -p SPINEL W14`: the RBS of
+  `test/block_call_multi_arg_first.rb` has `def __to_enum_each:`.
+- Workaround: `tools/split_check.rb` drops a method whose name has a space
+  or `#`, or starts with `__` and is not defined in the source.
+- Spinel fix: write only the methods of the program.
+- Status: open.
+
+### W15. `--emit-rbs` loses what a boundary needs
+
+- Seen: 08c8b1274666.
+- Symptom: the RBS has no `attr_reader` or `attr_accessor` methods and no
+  aliases, no blocks, optional, rest and keyword parameters as required
+  ones, private methods as public ones, and a type without the nil a
+  caller passes. A unit's interface made from it lacks methods that
+  another unit calls, and the owner does not export them.
+- Reproducer: `tools/workaround_check.sh -p SPINEL W15`: for `attr_reader
+  :v`, `def each_v = yield(@v)` and `def opt(a, b = 2, k: 3)` the RBS has
+  no `v`, `def each_v: () -> Integer` and `def opt: (Integer, Integer,
+  Integer) -> Integer`.
+- Workaround: none; `test/split/triage` sends these failures of
+  `tools/split_check.rb` here.
+- Spinel fix: write attributes, aliases, blocks, the kinds of parameters,
+  the visibility and the nil of each method.
 - Status: open.
 
 ## Fixed on fork branches

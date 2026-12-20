@@ -31,6 +31,7 @@ F=${FORK:+$FORK/bin/spinel}
 P=${PIN:+$PIN/bin/spinel}
 # the plain spinel: the one given, else the fork's
 S=${P:-$F}
+SDIR=${PIN:-$FORK}
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/spinel-workarounds.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
@@ -115,17 +116,38 @@ w12() { # fork
   echo "sp_Dir_mktmpdir_pps is extern, and nothing names its object"; return 0
 }
 
+w13() { # spinel
+  printf 'module M\n  def f = 1\nend\nclass A\n  include M\nend\np A.new.f\n' > mm.rb
+  "$S" mm.rb --emit-rbs -o mm.rbs > /dev/null 2>&1 || return 2
+  if grep -q '^class M$' mm.rbs; then echo "module M is written as a class"; return 0; fi
+  echo "module M is written as a module"; return 1
+}
+w14() { # spinel
+  (cd "$SDIR/test" && "$S" block_call_multi_arg_first.rb --emit-rbs -o "$OLDPWD/b.rbs") > /dev/null 2>&1 || return 2
+  n=$(grep -c 'def __to_enum_each' b.rbs); echo "$n \`__to_enum_each\` methods"; [ "$n" -gt 0 ]
+}
+w15() { # spinel
+  printf 'class A\n  attr_reader :v\n  def initialize(v) = @v = v\n  def each_v = yield(@v)\n  def opt(a, b = 2, k: 3) = a + b + k\nend\na = A.new(1)\np a.v\na.each_v { |x| p x }\np a.opt(1), a.opt(1, 5, k: 0)\n' > a.rb
+  "$S" a.rb --emit-rbs -o a.rbs > /dev/null 2>&1 || return 2
+  lost=""
+  grep -q 'def v:\|attr_reader v:' a.rbs || lost="${lost:+$lost,} v"
+  grep -q 'def each_v: () {' a.rbs || lost="${lost:+$lost,} the block of each_v"
+  grep -q 'def opt: (Integer, Integer, Integer)' a.rbs && lost="${lost:+$lost,} the kinds of opt's parameters"
+  [ -n "$lost" ] || { echo "the RBS keeps what the boundary needs"; return 1; }
+  echo "the RBS loses:$lost"; return 0
+}
+
 # the status of each entry in the doc: W1 open, ...
 status() {
   awk -v w="$1" '/^### W[0-9]+\./ { cur = $2; sub(/\.$/, "", cur) } cur == w && /^- Status:/ { s = $3; sub(/\.$/, "", s); print s; exit }' \
     "$here/docs/spinel-workarounds.md"
 }
 
-[ $# -gt 0 ] || set -- W1 W2 W3 W4 W5 W6 W7 W8 W9 W10 W11 W12
+[ $# -gt 0 ] || set -- W1 W2 W3 W4 W5 W6 W7 W8 W9 W10 W11 W12 W13 W14 W15
 rc=0
 for w in "$@"; do
   n=$(echo "$w" | tr -d W)
-  case $n in 2|3|5|6) need=spinel; have=$S ;; *) need=fork; have=$F ;; esac
+  case $n in 2|3|5|6|13|14|15) need=spinel; have=$S ;; *) need=fork; have=$F ;; esac
   if [ -z "$have" ]; then printf '%-4s %-8s %-7s %s\n' "$w" skip "$need" "(needs -f)"; continue; fi
   [ $need = spinel ] && [ -z "$P" ] && need=fork
   mkdir -p "$tmp/$w"
