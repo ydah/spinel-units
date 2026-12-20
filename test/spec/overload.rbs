@@ -1,0 +1,4 @@
+class A
+  def f: (Integer) -> Integer
+       | (String) -> String
+end

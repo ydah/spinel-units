@@ -1,0 +1,11 @@
+VERSION: String
+
+class Limits
+  MAX: Integer
+  def initialize: () -> void
+end
+
+class ShopError < StandardError
+  def initialize: (String) -> void
+  def code: () -> Integer
+end

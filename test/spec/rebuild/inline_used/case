@@ -1,0 +1,2 @@
+use Item#cheap?
+expect compile (uses Item#cheap?, now inline Item#cheap? () -> bool)

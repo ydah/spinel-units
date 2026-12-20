@@ -1,0 +1,3 @@
+use Item#price
+use Item#cheap?
+expect up to date

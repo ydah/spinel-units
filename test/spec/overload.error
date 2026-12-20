@@ -1,0 +1,1 @@
+overload.rbs:2: an overload is not supported at a unit boundary; write one signature with a union

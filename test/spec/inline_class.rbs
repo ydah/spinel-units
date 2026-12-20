@@ -1,0 +1,4 @@
+%a{spinel:inline}
+class A
+  def f: () -> Integer
+end

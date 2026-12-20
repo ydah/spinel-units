@@ -1,0 +1,2 @@
+use Item@layout
+expect compile (uses Item@layout, now frozen Item)

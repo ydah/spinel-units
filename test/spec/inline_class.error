@@ -1,0 +1,1 @@
+inline_class.rbs:2: a transparent class: only a module can be %a{spinel:inline}

@@ -1,0 +1,3 @@
+order
+use Item#price
+expect compile (the order of the classes of geo changed)

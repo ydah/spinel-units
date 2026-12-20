@@ -1,0 +1,10 @@
+# The cases where `spinel iface` of .iface 1 (the fork's tools/iface.rb at
+# units-iface 2dc324f684) may differ from the spec, and why. A line is
+# `NAME reason`; docs/spec/iface.md has the rule each reason names.
+alias .iface 1 keeps the name of a type alias; 2 expands it (Normal form)
+const .iface 1 refuses a constant; 2 has const items (Items)
+frozen .iface 1 refuses a frozen ivar that may be nil; 2 keeps it as T? (Items)
+generic .iface 1 reads `class Box[T]` as Box and keeps T; 2 refuses a generic class (Refusals)
+inline .iface 1 lists the methods of a transparent module as def lines; 2 as inline (Items)
+nested .iface 1 takes `(Shapes::Point other)` for a keyword parameter and refuses it, and keeps a relative class name; 2 drops parameter names and names a class in full (Normal form)
+params .iface 1 refuses optional, rest and keyword parameters and the block of an opaque method; 2 takes them (Signatures)

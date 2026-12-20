@@ -1,0 +1,44 @@
+# spinel-iface 2
+# unit basic
+# digest api 7a3af995c4835243f96c57405c447923aff903c71f621c5055d8b9b8e7a4da08
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order b9c74ef74e891d48fe81ca2f406b2accaa823d05d9bae580f69e46afb65f9449
+# class 0 Base d=78984207cb4146f26ca0b1edec47b270d92afee09e01152f043447bcb281aede
+# def Base.new (Integer) -> Base d=bf2a1690b9bd0b7e49da5fa42900dc4a661614a62174d5e3b408e95da1422dad
+# def Base#id () -> Integer d=3ef91ee41066cd3686e810dd2f09c14ade6b6a4c09da5bc89a1cd25b1f7466b8
+# module 1 Shapes d=b0a4406541e30e6768788d88bb74f0026613d5fc0965e22a05b51d21935abeb5
+# class 2 Point < Base d=2a770935c0d40cecea53f584ef7a28b722b9e878c4573144ac2b067aac986efc
+# def Point#x () -> Integer d=878754b2b764e260a9bd8232263f5b5d4ebba3a210c2684da27d2a304560f472
+# def Point#label () -> String d=854c4a413a5ffdafe382bd7ae54699f1d861d2110d394fdf1457788373124b6a
+# def Point#label= (String) -> String d=b5dfbc0e1f786289b1c83206c7d6ea943f21bc84c913fd26f0912a05bd1970b2
+# def Point.new (Integer, Integer) -> Point d=527abf6ec339f638dcde6c653fa69e69e5f865ead931d40bd770f8e5d05485bd
+# def Point#dist (Point) -> Float d=d8b4d8cfc9ad7a9e6d87846f9077b9094182b2ee553353581aa93fce605db9d4
+# def Point.origin () -> Point d=1ba55bda02204be87bc40c2eb12873c3c2bbd785946c2cd4080ad83ab6c0c837
+# class 3 Registry d=2629091ebb2f336b760a14aa45f47ba14127f71f22caf107bf27a38f486ad5cb
+# def Registry#add (Base) -> self d=11d667a395ed6480e39cabe5e3830d2344e7cbce37300a7bfaf401fee87c3d55
+# def Registry#find (Integer) -> Base? d=452660052d8169e1aa586d4d8cc522612b68acb828448200cf012457154db20c
+# def Registry#all () -> Array[Base] d=bef80566e19dc59b445c95e98b550729fa084a837378c77dc27ba3c15ac683ef
+# def Registry#by_name () -> Hash[Symbol, Array[Base]] d=da2a261efb6a0a44c43de7a5276a8ba9691876066a2b571748ba19209d66e2d8
+# def Registry#empty? () -> bool d=35070727cd81d155e8dd0efc37388d044f308faac113289ef79c08b408314794
+#rbs class Base
+#rbs   def initialize: (Integer) -> void
+#rbs   def id: () -> Integer
+#rbs end
+#rbs module Shapes
+#rbs end
+#rbs class Point < Base
+#rbs   include Comparable
+#rbs   attr_reader x: Integer
+#rbs   attr_accessor label: String
+#rbs   def initialize: (Integer, Integer) -> void
+#rbs   def dist: (Point) -> Float
+#rbs   def self.origin: () -> Point
+#rbs end
+#rbs class Registry
+#rbs   def add: (Base) -> self
+#rbs   def find: (Integer) -> Base?
+#rbs   def all: () -> Array[Base]
+#rbs   def by_name: () -> Hash[Symbol, Array[Base]]
+#rbs   def empty?: () -> bool
+#rbs end

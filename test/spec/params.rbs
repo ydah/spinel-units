@@ -1,0 +1,10 @@
+class Shop
+  def open: (?Integer) -> void
+  def add: (String, *Integer) -> Integer
+  def find: (name: String, ?limit: Integer, **String) -> Array[String]
+  def each_item: () { (String, Integer) -> void } -> nil
+  def maybe: () ?{ (String) -> bool } -> String?
+  def value: (Integer | String) -> (Integer | String)
+  def pair: () -> [Integer, String]
+  def call: (^(Integer x) -> String) -> String
+end

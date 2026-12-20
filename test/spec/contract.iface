@@ -1,0 +1,13 @@
+# spinel-iface 2
+# unit contract
+# digest api c05934f4b4bd0908d118460e61ac8548de2f21e3eb8d73349141960c1c7cee89
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# contract _Plugin d=0e06105591b0385377d2ab5d8e96c778797e560baa67cfa6aa9691cb26774c45
+# def _Plugin#title () -> String d=3a3e939bc439fe95db49ceba29822abaf3edae559a496bd14b6af86faff64a72
+# def _Plugin#run (Integer) -> Integer d=27d99ebe5d5c4fd7faf5100eec29a317ebcceec1f4416671f234f08644b768f9
+#rbs interface _Plugin
+#rbs   def title: () -> String
+#rbs   def run: (Integer) -> Integer
+#rbs end

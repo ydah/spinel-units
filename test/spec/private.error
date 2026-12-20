@@ -1,0 +1,1 @@
+private.rbs:3: a private method is not part of a unit boundary; leave it out of the interface

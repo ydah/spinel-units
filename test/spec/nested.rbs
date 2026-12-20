@@ -1,0 +1,12 @@
+# A class inside a module, named in full wherever it is named, and the
+# names of parameters, which are not part of the boundary.
+class Base
+end
+
+module Shapes
+  class Point < ::Base
+    def initialize: (Integer id, Integer x) -> void
+    def dist: (Shapes::Point other) -> Float
+    def self.origin: () -> Point
+  end
+end

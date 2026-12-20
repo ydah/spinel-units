@@ -1,0 +1,3 @@
+use Item#price
+missing Item#discount
+expect compile (looked for Item#discount, which geo has now)

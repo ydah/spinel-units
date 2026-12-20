@@ -1,0 +1,9 @@
+type money = Integer
+type list[T] = Array[T]
+
+class Wallet
+  type owner = String
+  def balance: () -> money
+  def history: () -> list[money]
+  def owner: () -> owner
+end

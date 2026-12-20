@@ -1,0 +1,4 @@
+interface _Plugin
+  def title: () -> String
+  def run: (Integer) -> Integer
+end

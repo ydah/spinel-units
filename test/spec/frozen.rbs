@@ -1,0 +1,14 @@
+%a{spinel:frozen}
+class Item
+  @name: String
+  @price: Integer
+  def initialize: (String, Integer) -> void
+  def price: () -> Integer
+end
+
+%a{spinel:frozen}
+class Tagged < Item
+  @tag: String
+  @note: String?
+  def initialize: (String, Integer, String) -> void
+end

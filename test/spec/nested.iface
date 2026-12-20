@@ -1,0 +1,21 @@
+# spinel-iface 2
+# unit nested
+# digest api b10aec4705a370bc9182cfe63e2a416934fff99c9400d5959720ce791f784b1e
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order fdd0c9138eb55bd632eb8e5bef4bf81a95fb5e4a61eaaf7a52cba1b92f08eca0
+# class 0 Base d=78984207cb4146f26ca0b1edec47b270d92afee09e01152f043447bcb281aede
+# module 1 Shapes d=b0a4406541e30e6768788d88bb74f0026613d5fc0965e22a05b51d21935abeb5
+# class 2 Shapes::Point < Base d=424256b373b3fe1bf7c834fded055a4da122fbacbc9f1b9fbeba5cfc7c179a9a
+# def Shapes::Point.new (Integer, Integer) -> Shapes::Point d=64e5ccdfcb41f20389ea0b3d4a7f36e627b0363fb629bc8f0b1de729032f06eb
+# def Shapes::Point#dist (Shapes::Point) -> Float d=296158ef2fb2d05c83ea5623541f8f57495b857be96a5199a08bed5beec91e61
+# def Shapes::Point.origin () -> Shapes::Point d=758c772e717d8c2968cfb1e8e970ac228a9326f2ae7a57dcbf7a78a80ed481e2
+#rbs class Base
+#rbs end
+#rbs module Shapes
+#rbs   class Point < ::Base
+#rbs     def initialize: (Integer id, Integer x) -> void
+#rbs     def dist: (Shapes::Point other) -> Float
+#rbs     def self.origin: () -> Point
+#rbs   end
+#rbs end

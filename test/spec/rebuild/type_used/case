@@ -1,0 +1,2 @@
+use Item#price
+expect compile (uses Item#price, now def Item#price () -> Float)

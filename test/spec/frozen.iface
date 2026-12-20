@@ -1,0 +1,30 @@
+# spinel-iface 2
+# unit frozen
+# digest api 013337398945499aa16359d5fba0d5fba6ae60ca622c7f574fb0ca332f68b640
+# digest layout 577d9307a2cd49fb48c6664986449f819f61e1a7f5e2b41ed39187d236ce3fb7
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order c4b1080ed039915a2021ed5471deaf4ce9890318439171510f6ae4a44ee1444f
+# class 0 Item d=7a36e1b990bb975ad248a8769865718ee6e1ff2e73fd865bd2710178b923d641
+# frozen Item d=36c296311a0c82702675e230babaaa47dac9a0b5e678f8aec61b917aa6def7e9
+# ivar Item @name String
+# ivar Item @price Integer
+# def Item#initialize (String, Integer) -> void d=aaac17a06c91779a6de52297e1580f8f63d6acdc4b33729a5afa3f7a0a53325f
+# def Item#price () -> Integer d=930e3ad2fb4b9a6ae7f29b6c7d9e7894dc4c886d3d097857e73388e9c6badee5
+# class 1 Tagged < Item d=d008e4560e58d00ce14fe6b8595d02ab64ce1a673b3327443ad08d7ce376a19b
+# frozen Tagged d=eb21f75612f7e5c2ef44ade0afd43acdac8a17133c3a30e4d70fb81efa410fed
+# ivar Tagged @tag String
+# ivar Tagged @note String?
+# def Tagged#initialize (String, Integer, String) -> void d=254651c5a3e0903f1afe17ed638dc59659742192710d36d936bb2b819558bdc8
+#rbs %a{spinel:frozen}
+#rbs class Item
+#rbs   @name: String
+#rbs   @price: Integer
+#rbs   def initialize: (String, Integer) -> void
+#rbs   def price: () -> Integer
+#rbs end
+#rbs %a{spinel:frozen}
+#rbs class Tagged < Item
+#rbs   @tag: String
+#rbs   @note: String?
+#rbs   def initialize: (String, Integer, String) -> void
+#rbs end

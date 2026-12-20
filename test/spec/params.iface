@@ -1,0 +1,25 @@
+# spinel-iface 2
+# unit params
+# digest api c5b9399d085cef56549092e7d0a4f9eab6ecd7a234c01f1dff519d7b2a6f7d8d
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order 8ea1f6e6f68ca05dd30f6c41a559d2578d77d42625aa62e4393f3cf652d08cf9
+# class 0 Shop d=e2f7d3524060293eb49167836fd5acf01b965c37c985f5ac0dbf535499fd050d
+# def Shop#open (?Integer) -> void d=16965bab23cb39b97c21b5d25cdae9a845806e86d3c1cad18d715fce7617712c
+# def Shop#add (String, *Integer) -> Integer d=322886ed63365ee0c9b408ad8eaf0ad97fe6677c49bbe4abfbb0812f3932479f
+# def Shop#find (name: String, ?limit: Integer, **String) -> Array[String] d=d2b7aa5060183f6f7e9f103dd2cb49f11af94168cc95a5bd559acc761b8bda51
+# def Shop#each_item () { (String, Integer) -> void } -> nil d=e1b060ec9c7eb77a8f214d773447375844f8561b8be69ae612a7611c041a6572
+# def Shop#maybe () ?{ (String) -> bool } -> String? d=7f12f89a767fb2aa7edf0b7686d10dd30677bc548f77ae63d8504b865447cbf6
+# def Shop#value (Integer | String) -> (Integer | String) d=c22b858b4af178b08a16965931341bbf0e5886aa13b3381d2a6679a915b055cd
+# def Shop#pair () -> [ Integer, String ] d=3aaf3b0eb4a35bf54acced5bfda2d7658d5cd7aa3d30d973e0b40846be311a0d
+# def Shop#call (^(Integer) -> String) -> String d=1588739ed8cda641eeca7709f934ae8ab387b399363d4245fc7b7a65d7e78b9b
+#rbs class Shop
+#rbs   def open: (?Integer) -> void
+#rbs   def add: (String, *Integer) -> Integer
+#rbs   def find: (name: String, ?limit: Integer, **String) -> Array[String]
+#rbs   def each_item: () { (String, Integer) -> void } -> nil
+#rbs   def maybe: () ?{ (String) -> bool } -> String?
+#rbs   def value: (Integer | String) -> (Integer | String)
+#rbs   def pair: () -> [Integer, String]
+#rbs   def call: (^(Integer x) -> String) -> String
+#rbs end

@@ -1,0 +1,3 @@
+class Box[T]
+  def get: () -> T
+end

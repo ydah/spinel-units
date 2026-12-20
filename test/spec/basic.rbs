@@ -1,0 +1,26 @@
+# Classes, modules, attributes and class methods. The comments, the blank
+# lines and `include` are not part of the boundary.
+class Base
+  def initialize: (Integer) -> void
+  def id: () -> Integer
+end
+
+module Shapes
+end
+
+class Point < Base
+  include Comparable
+  attr_reader x: Integer
+  attr_accessor label: String
+  def initialize: (Integer, Integer) -> void
+  def dist: (Point) -> Float
+  def self.origin: () -> Point
+end
+
+class Registry
+  def add: (Base) -> self
+  def find: (Integer) -> Base?
+  def all: () -> Array[Base]
+  def by_name: () -> Hash[Symbol, Array[Base]]
+  def empty?: () -> bool
+end

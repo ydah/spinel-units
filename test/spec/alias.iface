@@ -1,0 +1,18 @@
+# spinel-iface 2
+# unit alias
+# digest api cd069c0205cfc4a0486c8b8d83b411ff6c025ec8517112488a9fca1db2314fe7
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order 1781c58dbefb7c3229bb3541359576199773044dc5b1502cd4460f0ec3b76ee8
+# class 0 Wallet d=99ab13907d8f0fafb7543ca0297bdd2b8599631983e51855c2bc6f51fc32bc9e
+# def Wallet#balance () -> Integer d=e8fa4c6b586883542874bffc2b5c662a10e26bc992f8fc3aa07126aeaa9780bf
+# def Wallet#history () -> Array[Integer] d=0646bc9aaf87f6893593d9676534d3d4bcf8008f50b252f17a017161283ef4d6
+# def Wallet#owner () -> String d=140fea165b05f2052b28cd1907d6093f53c9ed27bb4b7a38585a223eb4dc0fca
+#rbs type money = Integer
+#rbs type list[T] = Array[T]
+#rbs class Wallet
+#rbs   type owner = String
+#rbs   def balance: () -> money
+#rbs   def history: () -> list[money]
+#rbs   def owner: () -> owner
+#rbs end

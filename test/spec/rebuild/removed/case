@@ -1,0 +1,2 @@
+use Item#price
+expect compile (uses Item#price, which geo no longer has)

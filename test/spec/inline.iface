@@ -1,0 +1,35 @@
+# spinel-iface 2
+# unit inline
+# digest api 4170b0af102e3fe58b5cba245170fa8125367a4d203a866a2dac0eaa4c70c296
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline 68d6a643f78726840ae51e29c5f561080ab40e5014245bc8fe9962c135f3ea57
+# digest order 5910a4f3c20c298f24f6618ebb5e98e27904f91ecbe142978432a701c1ca2df7
+# class 0 Item d=7a36e1b990bb975ad248a8769865718ee6e1ff2e73fd865bd2710178b923d641
+# def Item.new (String, Integer) -> Item d=371d18b3c832adc61a624da8869156e9da81c5e3f3e14e06d888189d4e17a611
+# def Item#price () -> Integer d=930e3ad2fb4b9a6ae7f29b6c7d9e7894dc4c886d3d097857e73388e9c6badee5
+# inline Item#cheap? () -> bool d=20272c1d8698234400dcdc0d343fd7b91038a9867b229aa2068641465c8a8e6d
+# inline Item.zero () -> Integer d=fbf44ee0495a5417b0cdf4319cb7e1f905518ba97fb3bf3065aa7125ee4193f4
+# module 1 Scoring inline d=3a26269342bb2e60abfbf38e5552a9d698e63edb7375d7e0a5e2672d29cc07fe
+# inline Scoring#score (Array[Integer]) -> Integer d=72d161f0bbf023ce27641cb47ef89da0572d5d55b07c233175d08bd85aeed468
+#rbs class Item
+#rbs   def initialize: (String, Integer) -> void
+#rbs   def price: () -> Integer
+#rbs   %a{spinel:inline}
+#rbs   def cheap?: () -> bool
+#rbs   %a{spinel:inline}
+#rbs   def self.zero: () -> Integer
+#rbs end
+#rbs %a{spinel:inline}
+#rbs module Scoring
+#rbs   def score: (Array[Integer]) -> Integer
+#rbs end
+# source Scoring
+module Scoring
+  def score(xs) = xs.sum { |x| x * 2 }
+end
+# source Item#cheap?
+  def cheap? = price < 100
+# source Item.zero
+  def self.zero
+    0
+  end

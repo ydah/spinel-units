@@ -1,0 +1,13 @@
+class Item
+  def initialize: (String, Integer) -> void
+  def price: () -> Integer
+  %a{spinel:inline}
+  def cheap?: () -> bool
+  %a{spinel:inline}
+  def self.zero: () -> Integer
+end
+
+%a{spinel:inline}
+module Scoring
+  def score: (Array[Integer]) -> Integer
+end

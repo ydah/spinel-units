@@ -1,0 +1,8 @@
+class Item
+  def initialize: (String, Integer) -> void
+  def name: () -> String
+  def price: () -> Integer
+  %a{spinel:inline}
+  def cheap?: () -> bool
+  def discount: () -> Integer
+end

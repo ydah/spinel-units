@@ -1,0 +1,22 @@
+# spinel-iface 2
+# unit const
+# digest api 9c27bc2c035cfc1d8bbcbcc3209121757685ffe608faeb2582f359f0eff92985
+# digest layout e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest inline e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# digest order 27545264ec088d3ff56a8d47ef2ab6efb35fc8fb0e486a966ecdd13717fe7a58
+# const VERSION String d=5e5568f9c99642ee148015301c07b631f2a16ca755c4ec1498b88becd821b480
+# class 0 Limits d=daa05784a1c50cac9932d28f865ecc989d1eaa89b608526ab076a8fe8b1852c2
+# const Limits::MAX Integer d=1b871ffee2fa82bc3fa18ba61cd87b8390a14f70c70e421e5e133bad4cc1da7b
+# def Limits.new () -> Limits d=02de5d4928919cc05a180fa14f9365b1e09bcdcc1613cfd9e92bfd3fd6ec2245
+# class 1 ShopError < StandardError d=d05e1ee1cebe187f5055724437e214c2f0deba72d38f47be55caa6093abf3758
+# def ShopError.new (String) -> ShopError d=5b69389cd1865b5547415a87a06e8ebfd37425d76ab689c4093792ede0160f1e
+# def ShopError#code () -> Integer d=6f88cf462b43b10f1c03dbae19031898b49382ea9c06fa8393eab533b9f1ed53
+#rbs VERSION: String
+#rbs class Limits
+#rbs   MAX: Integer
+#rbs   def initialize: () -> void
+#rbs end
+#rbs class ShopError < StandardError
+#rbs   def initialize: (String) -> void
+#rbs   def code: () -> Integer
+#rbs end
