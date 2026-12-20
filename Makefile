@@ -5,9 +5,14 @@ SPINEL_COMMIT := $(shell cat SPINEL_COMMIT)
 SPINEL_REPO ?= https://github.com/matz/spinel.git
 SPINEL_DIR ?= build/spinel
 RUBY ?= ruby
+# The fork with the units (docs/spinel-workarounds.md), for the checks that
+# need `spinel --unit`, `spinel iface` and `spinel link`.
+FORK_REPO ?= https://github.com/ydah/spinel.git
+FORK_REF ?= units-iface
+FORK_DIR ?= build/fork
 NPROC := $(shell getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 
-.PHONY: all spinel test bench upgrade_spinel check-spinel-master
+.PHONY: all spinel fork test bench upgrade_spinel check-spinel-master workarounds
 
 all: test
 
@@ -20,6 +25,22 @@ spinel:
 	  git -C build/spinel checkout -q $(SPINEL_COMMIT); \
 	  $(MAKE) -C build/spinel deps && $(MAKE) -C build/spinel -j$(NPROC) bin/spinel lib/libspinel_rt.a; \
 	fi
+
+# The head of FORK_REF of the fork, built in FORK_DIR. Give FORK_DIR to use
+# a checkout you built yourself; then this target does nothing.
+fork:
+	@if [ "$(FORK_DIR)" = build/fork ]; then \
+	  [ -d build/fork/.git ] || git clone -q --filter=blob:none -b $(FORK_REF) $(FORK_REPO) build/fork; \
+	  git -C build/fork fetch -q origin $(FORK_REF); \
+	  git -C build/fork checkout -q FETCH_HEAD; \
+	  $(MAKE) -C build/fork deps && $(MAKE) -C build/fork -j$(NPROC) bin/spinel lib/libspinel_rt.a \
+	    lib/libspinel_rt_mt.a runtime-unithost bin/spinel-iface bin/spinel-link bin/spin; \
+	fi
+
+# The reproducer of each entry of docs/spinel-workarounds.md, on the fork
+# and on SPINEL_DIR. Fails when one shows other than the doc says.
+workarounds: spinel fork
+	sh tools/workaround_check.sh -f $(FORK_DIR) -p $(SPINEL_DIR)
 
 test: spinel
 	SPINEL_DIR=$(abspath $(SPINEL_DIR)) RUBY="$(RUBY)" sh test/run.sh

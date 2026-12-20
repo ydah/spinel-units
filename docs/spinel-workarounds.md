@@ -11,6 +11,12 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 2026-12-12 on the pin 08c8b1274666 (fork `units-iface` at 2dc324f684):
 none of W1-W12 is fixed upstream yet.
 
+`tools/workaround_check.sh -f FORK -p SPINEL` runs the reproducer of each
+entry and compares what it shows with the entry's status; it exits 1 when
+they differ. CI runs it every week on the fork and on the master of
+spinel. On 2026-12-20 it shows W7 fixed on the fork, and every other entry
+open.
+
 ## Open
 
 ### W1. A builtin library can take class ids before a unit's prelude
@@ -100,8 +106,9 @@ none of W1-W12 is fixed upstream yet.
 - Symptom: whole-program inference types a method from its calls. A
   method only another unit calls has no types, or is dropped.
 - Reproducer: `class V; def ==(o) = o.is_a?(V); end` alone;
-  `$F n.rb -c --unit n --unit-base 100 --ext-class all -o n.c` writes no
-  `==` of V.
+  `$P n.rb -c --ext-init n_init --ext-class all -o n.c` compiles `==` of V
+  with an untyped parameter (`sp_V__set_set(sp_V *self, sp_RbVal lv_o)`);
+  without `--ext-class`, V#== is not compiled at all.
 - Workaround: an interface (`--iface`) seeds the types. Without one, the
   tests call such methods at the top level (`test/units/hooks/geo.rb`,
   the lines after "A unit with no interface infers its methods from its
@@ -131,9 +138,16 @@ none of W1-W12 is fixed upstream yet.
   hook, so a unit walks `a..b` of another unit's objects with its own
   `succ` and `<=>` arms.
 - Workaround: documented as a limit (docs/internals/unit.md of the fork).
+- Reproducer: `tools/workaround_check.sh -f FORK W7` links a unit `ver`
+  (a class with `succ` and `<=>`) and a unit `main` that has a class with
+  a `<=>` of its own and prints `(Ver.new(1)..Ver.new(3)).to_a`.
 - Spinel fix: route `SP_ORANGE_WALK` through `sp_orange_walk_lib` under
   `SPINEL_UNIT` too, once the walker no longer needs the kernel's arms.
-- Status: open.
+- Status: fixed. On the fork at 2dc324f684, `SPINEL_UNIT` defines
+  `SPINEL_EXT_HOST`, so a unit walks through `sp_orange_walk_lib`, and
+  `lib/sp_unit.c` passes that hook on by the class id of the Range's
+  first value: the reproducer prints `v1,v2,v3` (2026-12-20). The limit
+  in docs/internals/unit.md of the fork is stale.
 
 ### W8. The layout of a frozen class is compared as C text
 
@@ -141,6 +155,9 @@ none of W1-W12 is fixed upstream yet.
 - Symptom: Spinel has no description of a class's layout. A nil-able
   Integer ivar adds `iv__nilb` sized for the whole hierarchy, and the
   ivar types are inferred, so two units can lay one class out differently.
+- Reproducer: `tools/workaround_check.sh -f FORK W8` links the fork's
+  `test/units/frozen`; `geo.unit.json` holds
+  `geo:Item@layout\tsp_int cls_id;sp_String * iv_name;sp_int iv_price;`.
 - Workaround: `unit_layout_line` (fork `src/codegen.c`) writes the body of
   `struct sp_X_s` of each frozen class into the manifest; `spinel link`
   refuses two different texts. `tools/iface.rb` refuses a frozen ivar
@@ -154,6 +171,9 @@ none of W1-W12 is fixed upstream yet.
 - Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: a value crosses a unit boxed, but each side lays its slots out
   from its own inference.
+- Reproducer: `tools/workaround_check.sh -f FORK W9`: the `ctypes` of
+  `geo.unit.json` of `test/units/frozen` are C type names
+  (`geo:Item#price\tsp_int()`).
 - Workaround: `same_layout` in `tools/link.rb` of the fork compares the C
   types of each slot: `sp_RbVal` takes anything, `sp_oint` matches
   `sp_int`, a void return is ignored.
@@ -166,6 +186,9 @@ none of W1-W12 is fixed upstream yet.
 - Symptom: `ext_class_listed` (`src/analyze_util.c`) exports every class.
   Skipping the imported stubs broke a call by name to an imported method
   (`tags` in `test/units/hooks`).
+- Reproducer: `tools/workaround_check.sh -f FORK W10`: `app.c` of
+  `test/units/frozen` (class ids from 300) has 7 rows of geo's `Item`
+  (id 100) in its method table.
 - Workaround: the stubs stay in the method tables; nothing calls their
   rows.
 - Spinel fix: let the forwarders of imported methods be the rows of the
@@ -177,6 +200,10 @@ none of W1-W12 is fixed upstream yet.
 - Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
 - Symptom: a module's instance method is compiled once per class that
   includes it; its own scope holds no types.
+- Reproducer: `tools/workaround_check.sh -f FORK W11`: a module `M` with
+  `f` and a class `A` that includes it, compiled with `--iface`; the
+  manifest has the C types of `A#g` and none of `M#f`. (The number of
+  parameters of `M#f` is checked: a wrong one stops the compile.)
 - Workaround: `unit_check` and `unit_ctypes` (fork `src/codegen.c`) skip
   module instance methods; the RBS seed still types each copy.
 - Spinel fix: keep the types of each copy reachable from the module's
