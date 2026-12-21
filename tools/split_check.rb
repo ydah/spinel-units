@@ -74,8 +74,7 @@ module SpinelUnits
       reqs = (stmts - classes).select { |n| n.is_a?(Prism::CallNode) && n.receiver.nil? && %w[require require_relative].include?(n.name.to_s) }
       lib = reqs.map(&text).join + classes.map(&text).join
       main = (stmts - classes).map(&text).join
-      modules = classes.select { |n| n.is_a?(Prism::ModuleNode) }.map { |n| n.constant_path.slice.delete_prefix("::") }
-      [lib, main, names, modules]
+      [lib, main, names]
     end
 
     META = %w[define_method define_singleton_method class_eval class_exec module_eval module_exec instance_eval
@@ -157,19 +156,17 @@ module SpinelUnits
     end
 
     # The declarations of the RBS for the classes in names. spinel
-    # --emit-rbs writes a module as a class (W13), and methods the compiler
-    # made (`f#pf`, `__inc 0 v`, `__to_enum_each`, W14): the source says
-    # which is a module, and which methods it defines.
-    def lib_rbs(rbs, names, modules, src)
+    # --emit-rbs writes methods the compiler made (`__memo memo`,
+    # `__enum_to_a_raw`, W14): the source says which methods it defines.
+    def lib_rbs(rbs, names, src)
       out = +""
       keep = false
       rbs.each_line do |l|
         if (m = l.match(/\A(?:class|module) ([A-Z][\w:]*)/))
           keep = names.include?(m[1])
-          l = "module #{m[1]}\n" if modules.include?(m[1])
         end
         if (m = l.match(/\A\s+def (?:self\.)?([^:]+):/))
-          name = m[1].strip
+          name = m[1].strip.delete("`")
           next if name.match?(/[\s#]/) || (name.start_with?("__") && !src.match?(/def (self\.)?#{Regexp.escape(name)}\b/))
         end
         out << l if keep
@@ -214,13 +211,13 @@ module SpinelUnits
       return ["SKIP", "reads stdin or arguments"] if File.exist?("#{path}.stdin") || File.exist?("#{path}.args")
       r = split(File.read(path))
       return ["SKIP", r] if r.is_a?(String)
-      lib, main, names, modules = r
+      lib, main, names = r
       d = File.join(tmp, name)
       Dir.mkdir(d)
       spinel = File.join(fork, "bin", "spinel")
       out, rc = run([spinel, path, "--emit-rbs", "-o", File.join(d, "whole.rbs")], chdir: dir)
       return ["SKIP", "spinel refuses the program"] unless rc.zero?
-      File.write(File.join(d, "lib.rbs"), lib_rbs(File.read(File.join(d, "whole.rbs")), names, modules, lib))
+      File.write(File.join(d, "lib.rbs"), lib_rbs(File.read(File.join(d, "whole.rbs")), names, lib))
       File.write(File.join(d, "lib.rb"), lib)
       File.write(File.join(d, "main.rb"), main)
       out, rc = run([spinel, "iface", "lib.rbs", "--unit", "lib", "--base", "100", "--src", "lib.rb", "-o", "lib.iface"], chdir: d)
@@ -288,7 +285,7 @@ if $PROGRAM_NAME == __FILE__
       unknown += 1
     end
   end
-  skips = results.values.select { |s, _| s == "SKIP" }.map { |_, w| w.sub(/ \(.*\)\z/, "").sub(/\Aboundary: .*/) { |b| b[0, 50] } }.tally
+  skips = results.values.select { |s, _| s == "SKIP" }.map { |_, w| w.sub(/ \(.*\)\z/, "").sub(/\A(boundary: not understood: (?:private def|alias|prepend|attr_\w+ self\.|self\.@)).*/, '\\1').sub(/\Aboundary: .*/) { |b| b[0, 50] } }.tally
   puts "skipped:"
   skips.sort_by { |_, c| -c }.each { |w, c| puts "  #{c} #{w}" }
   c = results.values.map(&:first).tally

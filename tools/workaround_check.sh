@@ -123,15 +123,15 @@ w13() { # spinel
   echo "module M is written as a module"; return 1
 }
 w14() { # spinel
-  (cd "$SDIR/test" && "$S" block_call_multi_arg_first.rb --emit-rbs -o "$OLDPWD/b.rbs") > /dev/null 2>&1 || return 2
-  n=$(grep -c 'def __to_enum_each' b.rbs); echo "$n \`__to_enum_each\` methods"; [ "$n" -gt 0 ]
+  (cd "$SDIR/test" && "$S" each_entry_multi_yield.rb --emit-rbs -o "$OLDPWD/b.rbs") > /dev/null 2>&1 || return 2
+  n=$(grep -c 'def __enum_to_a_raw' b.rbs); echo "$n \`__enum_to_a_raw\` methods"; [ "$n" -gt 0 ]
 }
 w15() { # spinel
   printf 'class A\n  attr_reader :v\n  def initialize(v) = @v = v\n  def each_v = yield(@v)\n  def opt(a, b = 2, k: 3) = a + b + k\nend\na = A.new(1)\np a.v\na.each_v { |x| p x }\np a.opt(1), a.opt(1, 5, k: 0)\n' > a.rb
   "$S" a.rb --emit-rbs -o a.rbs > /dev/null 2>&1 || return 2
   lost=""
   grep -q 'def v:\|attr_reader v:' a.rbs || lost="${lost:+$lost,} v"
-  grep -q 'def each_v: () {' a.rbs || lost="${lost:+$lost,} the block of each_v"
+  grep -q 'def each_v: () ?\{0,1\}{' a.rbs || lost="${lost:+$lost,} the block of each_v"
   grep -q 'def opt: (Integer, Integer, Integer)' a.rbs && lost="${lost:+$lost,} the kinds of opt's parameters"
   [ -n "$lost" ] || { echo "the RBS keeps what the boundary needs"; return 1; }
   echo "the RBS loses:$lost"; return 0

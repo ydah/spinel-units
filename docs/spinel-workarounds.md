@@ -6,16 +6,17 @@ the entry fixed. Add an entry whenever a new workaround goes in.
 
 "fork" means the branches `units-runtime` and `units-iface` of
 [ydah/spinel](https://github.com/ydah/spinel), on top of the pin
-`08c8b1274666` (PR #14755; merged into the fork as `ef5aa920f5`). Commands use `F=<fork worktree>/bin/spinel` and
+`e5147b0cec26` (spinel master of 2026-12-21; merged into the fork as
+`e05d0f4f09`). Commands use `F=<fork worktree>/bin/spinel` and
 `P=<a build of the pin>/spinel`. Every reproducer below was run again on
-2026-12-12 on the pin 08c8b1274666 (fork `units-iface` at 2dc324f684):
-none of W1-W12 is fixed upstream yet.
+2026-12-21 on the pin e5147b0cec26 (fork `units-iface` at 812c5b9ae5).
 
 `tools/workaround_check.sh -f FORK -p SPINEL` runs the reproducer of each
 entry and compares what it shows with the entry's status; it exits 1 when
 they differ. CI runs it every week on the fork and on the master of
-spinel. On 2026-12-20 it shows W7 fixed on the fork, and every other entry
-open. W13-W15 were found by `tools/split_check.rb`.
+spinel. On 2026-12-21 it shows W1 and W7 fixed on the fork, W13 and W15
+fixed upstream, and every other entry open. W13-W15 were found by
+`tools/split_check.rb`.
 
 ## Open
 
@@ -45,11 +46,15 @@ open. W13-W15 were found by `tools/split_check.rb`.
 - Spinel fix: give the classes of builtin libraries ids after the
   program's, or let the compiler place a class at a given id
   (`comp_class_new`).
-- Status: open.
+- Status: fixed. On the fork at 812c5b9ae5 (master e5147b0cec26 merged),
+  the presenter compiles with `SPINEL_UNIT_SHIFT=0` (2026-12-21): no
+  builtin library takes an id ahead of the pads any more. The shift of
+  `unit_pad_check` is still on the fork, and the pads are still constants
+  a program sees.
 
 ### W2. Class ids are fixed when a unit is compiled
 
-- Seen: 08c8b1274666 (first on c37cf0644b0f).
+- Seen: e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: codegen writes class ids as integer literals all over the C
   (`case 100:`, `sp_box_obj(p, 100)`, `(sp_Class){100}`), so a unit cannot
   be given its ids at link time as the design asks.
@@ -63,7 +68,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W3. Passes over the text of the generated C
 
-- Seen: 08c8b1274666 (first on c37cf0644b0f).
+- Seen: e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: codegen has no single place that writes a Symbol literal, the
   NoMethodError of a call no class takes, or the body of a method.
 - Workaround (fork `src/codegen.c`): `unit_sym_literals` rewrites each
@@ -79,7 +84,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W4. Some arms still raise NoMethodError for another unit's object
 
-- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
+- Seen: fork on e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: a call whose receiver's class the unit does not know goes to
   the owner (`sp_unit_send`), except in the writer arms of a multiple
   assignment and in `k.new` where the unit types `k` as its own classes.
@@ -105,7 +110,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W5. A method nothing calls is not compiled
 
-- Seen: 08c8b1274666 (first on c37cf0644b0f).
+- Seen: e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: whole-program inference types a method from its calls. A
   method only another unit calls has no types, or is dropped.
 - Reproducer: `class V; def ==(o) = o.is_a?(V); end` alone;
@@ -123,7 +128,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W6. An empty Array or Hash literal has no element type
 
-- Seen: 08c8b1274666 (first on c37cf0644b0f).
+- Seen: e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: `def f = []` answers the general `sp_PolyArray`.
 - Reproducer: `printf 'def f = []\np f\n' > e.rb; $P e.rb -c -o e.c;
   grep 'sp_PolyArray \* sp_f' e.c`.
@@ -154,7 +159,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W8. The layout of a frozen class is compared as C text
 
-- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
+- Seen: fork on e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: Spinel has no description of a class's layout. A nil-able
   Integer ivar adds `iv__nilb` sized for the whole hierarchy, and the
   ivar types are inferred, so two units can lay one class out differently.
@@ -171,7 +176,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W9. Boundary types are compared as C type names
 
-- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
+- Seen: fork on e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: a value crosses a unit boxed, but each side lays its slots out
   from its own inference.
 - Reproducer: `tools/workaround_check.sh -f FORK W9`: the `ctypes` of
@@ -185,7 +190,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W10. The stubs of imported classes are exported by `--ext-class all`
 
-- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
+- Seen: fork on e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: `ext_class_listed` (`src/analyze_util.c`) exports every class.
   Skipping the imported stubs broke a call by name to an imported method
   (`tags` in `test/units/hooks`).
@@ -200,7 +205,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W11. A module method's slots are not checked against the interface
 
-- Seen: fork on 08c8b1274666 (first on c37cf0644b0f).
+- Seen: fork on e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: a module's instance method is compiled once per class that
   includes it; its own scope holds no types.
 - Reproducer: `tools/workaround_check.sh -f FORK W11`: a module `M` with
@@ -215,7 +220,7 @@ open. W13-W15 were found by `tools/split_check.rb`.
 
 ### W12. A package's native objects are known only to the driver
 
-- Seen: 08c8b1274666 (first on c37cf0644b0f).
+- Seen: e5147b0cec26 (first on c37cf0644b0f).
 - Symptom: `spinel -c` writes the C of a program, but the objects of a
   package it uses (for example the C of `Dir.mktmpdir`'s package) are
   added only when spinel itself links. A unit's C names them as `extern`,
@@ -240,19 +245,22 @@ open. W13-W15 were found by `tools/split_check.rb`.
   not a module`).
 - Reproducer: `tools/workaround_check.sh -p SPINEL W13`: `module M; def f
   = 1; end; class A; include M; end; p A.new.f` gives `class M`.
-- Workaround: `tools/split_check.rb` writes `module` for a name the source
-  defines as a module.
+- Workaround: `tools/split_check.rb` wrote `module` for a name the source
+  defined as a module; removed.
 - Spinel fix: write the kind of each declaration as the program has it.
-- Status: open.
+- Status: fixed. On e5147b0cec26 the reproducer gives `module M`
+  (2026-12-21).
 
 ### W14. `--emit-rbs` writes methods the compiler made
 
-- Seen: 08c8b1274666.
+- Seen: e5147b0cec26 (first on 08c8b1274666).
 - Symptom: the RBS has methods the program does not define:
   `def send_action#pf:` (not RBS: the file does not parse), `def __inc 0
-  v:`, `def __to_enum_each:`.
+  v:`, `def __to_enum_each:`. On e5147b0cec26 such a name is quoted
+  (`` def self.`__memo memo`: ``), so the file parses, but the methods are
+  still there (`__enum_to_a_raw`, `__enum_to_a_args`, `__env_to_h`, ...).
 - Reproducer: `tools/workaround_check.sh -p SPINEL W14`: the RBS of
-  `test/block_call_multi_arg_first.rb` has `def __to_enum_each:`.
+  `test/each_entry_multi_yield.rb` has `def __enum_to_a_raw:`.
 - Workaround: `tools/split_check.rb` drops a method whose name has a space
   or `#`, or starts with `__` and is not defined in the source.
 - Spinel fix: write only the methods of the program.
@@ -274,7 +282,10 @@ open. W13-W15 were found by `tools/split_check.rb`.
   `tools/split_check.rb` here.
 - Spinel fix: write attributes, aliases, blocks, the kinds of parameters,
   the visibility and the nil of each method.
-- Status: open.
+- Status: fixed. On e5147b0cec26 the reproducer gives `attr_reader v:
+  Integer`, `def each_v: () ?{ (Integer) -> untyped } -> Integer` and
+  `def opt: (Integer, ?Integer, ?k: Integer) -> Integer`, and the RBS
+  keeps `alias`, `private def` and `Integer?` (2026-12-21).
 
 ## Fixed on fork branches
 
