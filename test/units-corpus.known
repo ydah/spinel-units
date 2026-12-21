@@ -1,0 +1,90 @@
+# The failures of the fork's units-corpus (tools/corpus_check.sh) and
+# where each goes: `NAME WHERE`. Found on 2026-12-21 over the fork's test/
+# at units-iface 2dc324f684 on macOS (arm64): 13737 passed, 65 failed,
+# 520 skipped.
+
+# Fixed on the fork's branches of 2026-12-13 that units-iface does not have
+# yet (units-sig-defaults, units-exit-drain, units-root-sym-lock,
+# units-linux-crypt, units-corpus-cwd): they pass with those merged.
+builtin_arity_class_methods
+exception_backtrace_empty
+exception_object_methods
+issue_3298
+issue_3306_shared_strarray_insert_delete_at
+issue_3325_poly_str_shl_store
+issue_3326_seeded_strarray_clear
+object_space_finalizer_before_c_exit
+process_spawn_signal_then_wait
+raise_frame_bare_raise
+raise_frame_builtin
+raise_frame_release
+rt_gc_root_stress
+signal_default_interrupt
+signal_default_term_and_int
+signal_default_unreached_thread
+socket_connect_interrupt_releases
+source_file
+symbol_made_by_threads
+thread_exit_kills_sleeper_ensure
+thread_exit_kills_yielding_threads
+thread_ivar_set_by_name_keeps_all
+tools_alloc_diff
+tools_c_costs
+tools_c_costs_live
+tools_cident_abandoned
+tools_cident_cache
+tools_cident_concurrent
+tools_cident_literal_hash
+tools_repr_diff
+tools_repr_dump
+tools_share_verify
+wait_raises_default_signal
+wait_runs_trapped_signal
+warn_uplevel_zero_stdout fork: fixed on the units-* branches of 2026-12-13
+
+# units_corpus.sh compiles a unit without -ffp-contract=off, which the
+# driver gives (src/main.c); with it they pass.
+float_no_fma_contraction fork: units_corpus.sh does not pass -ffp-contract=off
+float_range_half_open_literal fork: units_corpus.sh does not pass -ffp-contract=off
+step_boxed_float_bound fork: units_corpus.sh does not pass -ffp-contract=off
+step_boxed_float_step_walks_floats fork: units_corpus.sh does not pass -ffp-contract=off
+
+# A class of a library a unit compiles (Set, String's methods of a library)
+# has no name in the root: it prints `#<:0x...>`.
+class_body_call_before_def fork: a library class a unit compiles has no name in the root (W1)
+poly_block_mutator_beside_user fork: a library class a unit compiles has no name in the root (W1)
+poly_block_stmt_builtin_beside_user fork: a library class a unit compiles has no name in the root (W1)
+set_full_api fork: a library class a unit compiles has no name in the root (W1)
+respond_to_generated_tables fork: a library class a unit compiles has no name in the root (W1)
+
+# The error of a call no class answers: NoMethodError for NameError, the
+# class of the receiver, method_missing, Method of a missing name.
+bare_call_instance_eval_vcall fork: the error of a missing method in a unit
+class_super_no_method_names_class fork: the error of a missing method in a unit
+object_method_bare_call_reaches_method_missing fork: the error of a missing method in a unit
+method_capture_boxed_lacks_beside_module_def fork: the error of a missing method in a unit
+method_capture_poly_value_lacks_name fork: the error of a missing method in a unit
+
+# The program runs itself again (by $0), or compares $0 with __FILE__: in a
+# unit $0 is not the program's, and the child is `exec ""`.
+program_name_guard fork: $0 of a unit is not the program's
+io_inherited_pipe_flags_kept fork: $0 of a unit is not the program's
+io_pipe_given_child_flags_kept fork: $0 of a unit is not the program's
+signal_ignored_at_start_stays_ignored fork: $0 of a unit is not the program's
+sigpipe_write_raises_epipe fork: $0 of a unit is not the program's
+stdout_epipe_exit fork: $0 of a unit is not the program's
+stdout_pipe_epipe fork: $0 of a unit is not the program's
+trap_previous_handler fork: $0 of a unit is not the program's
+
+# Not reduced yet.
+io_close_under_inflight_read open: hangs in a unit (sockets and threads); not reduced
+gc_roots_beyond_array open: stack level too deep in a unit; not reduced
+defined_call_on_boxed_class_value open: `defined?` of a call differs; not reduced
+process_group_title open: one answer differs; not reduced
+bundle_misc_c_36 open: two answers differ; not reduced
+
+# They fail as one program too on the machine of the run (a socket, the
+# frames of a backtrace): not a failure of units.
+backtrace_locations_raise_frame environment: fails as one program too
+socket_send_sockaddr environment: fails as one program too
+sp_net_connect_timeout environment: fails as one program too

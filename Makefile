@@ -10,18 +10,25 @@ RUBY ?= ruby
 FORK_REPO ?= https://github.com/ydah/spinel.git
 FORK_REF ?= units-iface
 FORK_DIR ?= build/fork
+# A clone of spinel on this machine: when given, build/spinel and
+# build/fork are worktrees of it, not clones.
+SPINEL_GIT ?=
 NPROC := $(shell getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 
-.PHONY: all spinel fork test bench bench-units upgrade_spinel check-spinel-master workarounds
+.PHONY: all spinel fork test bench bench-units upgrade_spinel check-spinel-master workarounds hooks split-check units-corpus
 
 all: test
+
+# $(call checkout,DIR,REPO): a worktree of SPINEL_GIT in DIR, or a clone of REPO
+checkout = { mkdir -p build && if [ -n "$(SPINEL_GIT)" ]; then git -C "$(SPINEL_GIT)" worktree add -q --detach "$(abspath $(1))"; \
+  else git clone -q --filter=blob:none $(2) $(1); fi; }
 
 # The spinel of SPINEL_COMMIT, built in SPINEL_DIR. Give SPINEL_DIR to use
 # a checkout you built yourself; then this target does nothing.
 spinel:
 	@if [ "$(SPINEL_DIR)" = build/spinel ]; then \
-	  [ -d build/spinel/.git ] || git clone -q --filter=blob:none $(SPINEL_REPO) build/spinel; \
-	  git -C build/spinel fetch -q origin; \
+	  [ -e build/spinel/.git ] || $(call checkout,build/spinel,$(SPINEL_REPO)); \
+	  git -C build/spinel cat-file -e $(SPINEL_COMMIT)^{commit} 2>/dev/null || git -C build/spinel fetch -q $(SPINEL_REPO); \
 	  git -C build/spinel checkout -q $(SPINEL_COMMIT); \
 	  $(MAKE) -C build/spinel deps && $(MAKE) -C build/spinel -j$(NPROC) bin/spinel lib/libspinel_rt.a; \
 	fi
@@ -30,8 +37,8 @@ spinel:
 # a checkout you built yourself; then this target does nothing.
 fork:
 	@if [ "$(FORK_DIR)" = build/fork ]; then \
-	  [ -d build/fork/.git ] || git clone -q --filter=blob:none -b $(FORK_REF) $(FORK_REPO) build/fork; \
-	  git -C build/fork fetch -q origin $(FORK_REF); \
+	  [ -e build/fork/.git ] || $(call checkout,build/fork,$(FORK_REPO)); \
+	  git -C build/fork fetch -q $(FORK_REPO) $(FORK_REF); \
 	  git -C build/fork checkout -q FETCH_HEAD; \
 	  $(MAKE) -C build/fork deps && $(MAKE) -C build/fork -j$(NPROC) bin/spinel lib/libspinel_rt.a \
 	    lib/libspinel_rt_mt.a runtime-unithost bin/spinel-iface bin/spinel-link bin/spin; \
@@ -42,19 +49,30 @@ fork:
 workarounds: spinel fork
 	sh tools/workaround_check.sh -f $(FORK_DIR) -p $(SPINEL_DIR)
 
+hooks: fork
+	ruby tools/hooks_check.rb $(FORK_DIR)
+
+units-corpus: fork
+	sh tools/corpus_check.sh $(FORK_DIR)
+
+# SAMPLE=10 checks every tenth program of the fork's test/
+split-check: fork
+	ruby tools/split_check.rb $(if $(SAMPLE),--sample $(SAMPLE)) $(FORK_DIR)
+
 test: spinel
 	SPINEL_DIR=$(abspath $(SPINEL_DIR)) RUBY="$(RUBY)" sh test/run.sh
 
 bench: spinel
 	SPINEL_DIR=$(abspath $(SPINEL_DIR)) RUBY="$(RUBY)" sh bench/m0.sh 20 50 100 200
 
-# M0, M2 and M4 of the units on the fork, as JSON rows in
+# M0, M2, M3 (every tenth program of test/) and M4 of the units on the fork, as JSON rows in
 # build/bench/results.jsonl, and their indicators (bench/report.rb). With
 # BASELINE=OLD.jsonl, fails when an indicator is worse than in OLD.
 bench-units: fork
 	mkdir -p build/bench
 	{ SPINEL_DIR=$(abspath $(FORK_DIR)) RUBY="$(RUBY)" sh bench/m0.sh --json 20 50 100 200 && \
 	  SPINEL_DIR=$(abspath $(FORK_DIR)) sh bench/m2.sh --json && \
+	  $(RUBY) bench/m3.rb --json --sample 10 $(FORK_DIR) && \
 	  SPINEL_DIR=$(abspath $(FORK_DIR)) sh bench/m4.sh --json; } > build/bench/results.jsonl
 	$(RUBY) bench/report.rb $(if $(BASELINE),--baseline $(BASELINE)) build/bench/results.jsonl
 
