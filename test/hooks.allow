@@ -6,6 +6,7 @@ sp_stack_overflow_raise_fn the process has one stack-overflow handler; it raises
 sp_sym_name_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
 sp_sym_intern_n_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
 sp_json_sym_intern_fn the units use the root's Symbols (NAME_bind_syms), so any unit answers the same
+sp_missing_name_fn a unit does not set it: the root installs it beside its Symbols, which the units use (NAME_bind_syms)
 sp_cmeth_eqq_hook static in each unit: `K === x` asks only the classes of the unit that runs it; open: a class method `===` of another unit's class is not called
 sp_cext_dispatch_fn open: C extensions in units; the last unit's dispatch answers for all
 sp_cext_class_alloc_fn open: C extensions in units; the last unit's dispatch answers for all
