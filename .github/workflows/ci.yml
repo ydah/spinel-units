@@ -39,3 +39,87 @@ jobs:
           ruby-version: "4.0"
       - name: Test on the master of spinel
         run: make check-spinel-master
+
+  # The units on the fork (FORK_REF of the Makefile), every week. A step
+  # that fails does not stop the others.
+  units-checks:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0"
+      - name: Build the fork and the pin
+        run: make fork spinel
+      - name: Conformance of the fork's spinel iface
+        if: ${{ !cancelled() }}
+        run: SPINEL_DIR="$PWD/build/spinel" SPINEL_IFACE="$PWD/build/fork/bin/spinel iface" sh test/run.sh
+      - name: Workarounds on the fork and the pin
+        if: ${{ !cancelled() }}
+        run: make workarounds
+      - name: Workarounds on the master of spinel
+        if: ${{ !cancelled() }}
+        run: |
+          git clone --depth 1 https://github.com/matz/spinel build/spinel-master
+          make -C build/spinel-master
+          sh tools/workaround_check.sh -f build/fork -p build/spinel-master
+      - name: Hooks of the runtime
+        if: ${{ !cancelled() }}
+        run: make hooks
+      - name: The fork's test programs, each built as a unit
+        if: ${{ !cancelled() }}
+        run: make units-corpus
+
+  units-split:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0"
+      - name: Build the fork
+        run: make fork
+      - name: Test programs split in two units, every twentieth
+        run: make split-check SAMPLE=20
+
+  units-bench:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read # Required to download the results of the last run.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0"
+      - name: Build the fork
+        run: make fork
+      - name: The results of the last weekly run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w CI -e schedule -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n bench-units -D build/baseline || true; fi
+      - name: Measure, and compare with the last run
+        run: |
+          if [ -f build/baseline/results.jsonl ]; then make bench-units BASELINE=build/baseline/results.jsonl; else make bench-units; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: bench-units
+          path: build/bench/results.jsonl
