@@ -18,7 +18,7 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/spinel-units-m4.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 # (bump keeps Hid and Pt reference classes: the typed function of a value class
-# does not compile on the fork at 2dc324f684)
+# does not compile on the fork at 2dc324f684 nor 1456ed8589)
 cat > hid.rb <<'EOF'
 class Hid
   def initialize(x) = @x = x

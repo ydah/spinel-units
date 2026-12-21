@@ -1,5 +1,5 @@
 # The cases where `spinel iface` of .iface 1 (the fork's tools/iface.rb at
-# units-iface 2dc324f684) may differ from the spec, and why. A line is
+# units-iface 1456ed8589) may differ from the spec, and why. A line is
 # `NAME reason`; docs/spec/iface.md has the rule each reason names.
 alias .iface 1 keeps the name of a type alias; 2 expands it (Normal form)
 const .iface 1 refuses a constant; 2 has const items (Items)
