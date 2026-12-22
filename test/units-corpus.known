@@ -1,7 +1,7 @@
 # The failures of the fork's units-corpus (tools/corpus_check.sh) and
-# where each goes: `NAME WHERE`. Found on 2026-12-21 over the fork's test/
-# at units-iface 2dc324f684 on macOS (arm64): 13737 passed, 65 failed,
-# 520 skipped.
+# where each goes: `NAME WHERE`. Found on 2026-12-22 over the fork's test/
+# at units-iface 1456ed8589 (spinel master e5147b0cec26 merged) on macOS
+# (arm64): 16350 passed, 81 failed, 593 skipped.
 
 # Fixed on the fork's branches of 2026-12-13 that units-iface does not have
 # yet (units-sig-defaults, units-exit-drain, units-root-sym-lock,
@@ -62,8 +62,6 @@ respond_to_generated_tables fork: a library class a unit compiles has no name in
 bare_call_instance_eval_vcall fork: the error of a missing method in a unit
 class_super_no_method_names_class fork: the error of a missing method in a unit
 object_method_bare_call_reaches_method_missing fork: the error of a missing method in a unit
-method_capture_boxed_lacks_beside_module_def fork: the error of a missing method in a unit
-method_capture_poly_value_lacks_name fork: the error of a missing method in a unit
 
 # The program runs itself again (by $0), or compares $0 with __FILE__: in a
 # unit $0 is not the program's, and the child is `exec ""`.
@@ -76,7 +74,38 @@ stdout_epipe_exit fork: $0 of a unit is not the program's
 stdout_pipe_epipe fork: $0 of a unit is not the program's
 trap_previous_handler fork: $0 of a unit is not the program's
 
+# A program that prints its own path: units_corpus.sh compiles it from
+# test/, so it prints `x.rb` where .expected has `test/x.rb`
+# (units-corpus-cwd of 2026-12-13 fixes it).
+exception_full_message_format fork: units_corpus.sh compiles from test/
+instance_method_attr_accessor fork: units_corpus.sh compiles from test/
+method_obj_poly_builtin_subclass_own fork: units_corpus.sh compiles from test/
+warn_uplevel_type_copy fork: units_corpus.sh compiles from test/
+
+# A send by a name known only at run time: master answers it from a method
+# table of the program (sp_dsend), which a unit does not have.
+each_with_index_map_untyped_block fork: a unit has no method table for a send by a run-time name
+private_helper_reflection fork: a unit has no method table for a send by a run-time name
+send_forward_builtin_receiver_helper fork: a unit has no method table for a send by a run-time name
+sym_intern_hashed fork: a unit has no method table for a send by a run-time name
+sym_to_proc_computed_name fork: a unit has no method table for a send by a run-time name
+
+# More library classes with no name in the root (see above).
+builtin_class_state_ivars_hidden fork: a library class a unit compiles has no name in the root (W1)
+oa_elem_call_beside_open_box fork: a library class a unit compiles has no name in the root (W1)
+to_set_no_enumerable_nomethod fork: a library class a unit compiles has no name in the root (W1)
+
+# The C of an ext-init does not compile on spinel master e5147b0cec26
+# either (`--ext-init`, no unit): a raising arm of a typed value ends in
+# `NULL` or `0` of the other type.
+array_element_set_bad_index spinel: the C of an ext-init does not compile
+mutator_non_proc_block_arg spinel: the C of an ext-init does not compile
+
 # Not reduced yet.
+reduce_operator_bytes open: a Symbol answers as a String in a unit; not reduced
+typed_str_index_or_write_boxed open: a TypeError is not raised in a unit; not reduced
+instance_exec_untraced_proc_self open: instance_exec's self is lost in a unit; not reduced
+signal_default_raise_with_threads open: SIGINT does not interrupt a unit's threads; not reduced
 io_close_under_inflight_read open: hangs in a unit (sockets and threads); not reduced
 gc_roots_beyond_array open: stack level too deep in a unit; not reduced
 defined_call_on_boxed_class_value open: `defined?` of a call differs; not reduced
